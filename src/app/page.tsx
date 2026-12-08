@@ -408,6 +408,8 @@ export default function PakinDevXWorkspace() {
   const noteTextareaRef = useRef<HTMLTextAreaElement | null>(null);
   const [syncMessage, setSyncMessage] = useState<string>("");
   const [showScrollTop, setShowScrollTop] = useState<boolean>(false);
+  const [zenMode, setZenMode] = useState<boolean>(false);
+  const [sideScratchpad, setSideScratchpad] = useState<string>("// Quick Dev Scratchpad\n// จดโค้ดหรือไอเดียสั้นๆ\n");
   const [now, setNow] = useState<Date | null>(null);
   const [tipIndex, setTipIndex] = useState<number>(0);
 
@@ -1616,7 +1618,6 @@ export default function PakinDevXWorkspace() {
 
   // Cumulative GPAX + Current Semester What-if GPA Summary
   const whatIfSummary = useMemo(() => {
-    // 1. คะแนนสะสมจากเทอมอื่น (ที่ไม่ใช่เทอมที่กำลังจำลอง)
     let otherSemPoints = 0;
     let otherSemCredits = 0;
     courses.forEach((c) => {
@@ -1628,7 +1629,6 @@ export default function PakinDevXWorkspace() {
       otherSemCredits += c.credits;
     });
 
-    // 2. คะแนนจริงและคะแนนจำลองในเทอมที่เลือก
     let termActualPoints = 0;
     let termActualCredits = 0;
     let termSimPoints = 0;
@@ -1884,7 +1884,6 @@ export default function PakinDevXWorkspace() {
     [tasks, currentDateObj, todayKey, isDark]
   );
 
-  const totalCredits = semesterCourses.reduce((sum, c) => sum + c.credits, 0);
   const timerProgress = Math.round(((selectedMinutes * 60 - secondsLeft) / (selectedMinutes * 60)) * 100);
 
   const gradedSummary = semesterCourses.reduce(
@@ -2189,12 +2188,26 @@ export default function PakinDevXWorkspace() {
 
   return (
     <div
-      className={`min-h-screen font-sans flex flex-col relative transition-colors duration-200 ${pageBgClass}`}
+      className={`min-h-screen font-sans flex flex-col relative overflow-x-clip transition-colors duration-200 ${pageBgClass}`}
       style={{
         backgroundImage: `radial-gradient(${dotPatternColor} 1px, transparent 1px)`,
         backgroundSize: "20px 20px",
       }}
     >
+      {/* Ambient Pro Glow ขอบซ้าย-ขวา */}
+      <div className="pointer-events-none fixed inset-0 overflow-hidden z-0">
+        <div
+          className={`absolute -top-24 -left-24 w-96 h-96 rounded-full blur-3xl transition-opacity duration-500 ${
+            isDark ? "bg-indigo-600/15" : "bg-sky-400/20"
+          }`}
+        />
+        <div
+          className={`absolute top-1/3 -right-28 w-[420px] h-[420px] rounded-full blur-3xl transition-opacity duration-500 ${
+            isDark ? "bg-sky-500/10" : "bg-indigo-400/15"
+          }`}
+        />
+      </div>
+
       <style>{`
         html { scroll-behavior: smooth; }
         @keyframes tabFadeSlide {
@@ -2223,7 +2236,7 @@ export default function PakinDevXWorkspace() {
 
       {/* Navbar */}
       <header className={`backdrop-blur-md sticky top-0 z-30 transition-colors ${headerClass}`}>
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 h-16 flex items-center justify-between gap-2">
+        <div className="max-w-[1600px] mx-auto px-4 sm:px-6 h-16 flex items-center justify-between gap-2">
           <button
             type="button"
             onClick={scrollToTopSmooth}
@@ -2248,6 +2261,21 @@ export default function PakinDevXWorkspace() {
           </button>
 
           <div className="flex items-center gap-2">
+            <button
+              type="button"
+              onClick={() => setZenMode((z) => !z)}
+              className={`hidden 2xl:inline-flex items-center gap-1.5 text-xs font-mono font-bold px-3 py-1.5 rounded-xl border transition cursor-pointer ${
+                zenMode
+                  ? pillActiveClass
+                  : isDark
+                  ? "bg-[#161B22] hover:bg-[#1c232d] text-[#8B949E] border-[#30363D]"
+                  : "bg-slate-100 hover:bg-slate-200 text-slate-700 border-slate-300"
+              }`}
+              title="เปิด/ปิดแถบข้าง (Zen Focus Mode)"
+            >
+              <span>{zenMode ? "◫ Show Rails" : "⛶ Zen Mode"}</span>
+            </button>
+
             <button
               type="button"
               onClick={() => setTheme((t) => (t === "light" ? "dark" : "light"))}
@@ -2321,7 +2349,7 @@ export default function PakinDevXWorkspace() {
 
       {/* Toast Notice */}
       {syncMessage && (
-        <div className="max-w-7xl w-full mx-auto px-4 sm:px-6 pt-3 animate-toast">
+        <div className="relative z-20 max-w-[1600px] w-full mx-auto px-4 sm:px-6 pt-3 animate-toast">
           <div
             className={`text-xs sm:text-sm font-semibold px-4 py-2 rounded-xl flex items-center gap-2 border ${
               isDark
@@ -2335,414 +2363,415 @@ export default function PakinDevXWorkspace() {
         </div>
       )}
 
-      {/* Main Container */}
-      <main className="max-w-7xl w-full mx-auto px-4 sm:px-6 py-6 flex-1 space-y-6">
-        {/* Top Navigation Switcher (4 Tabs) */}
-        <section className={`rounded-2xl p-4 sm:p-5 flex flex-col lg:flex-row lg:items-center justify-between gap-4 ${cardClass}`}>
-          <div ref={contentAnchorRef} className="scroll-mt-20">
-            <div
-              className={`relative grid grid-cols-4 p-1 rounded-xl border w-full sm:w-[460px] ${
-                isDark ? "bg-[#0D1117] border-[#30363D]" : "bg-slate-100 border-slate-300/80"
-              }`}
-            >
-              <div
-                className={`absolute top-1 bottom-1 left-1 w-[calc((100%-0.5rem)/4)] rounded-lg transition-transform duration-300 ease-out ${pillActiveClass}`}
-                style={{ transform: `translateX(${tabIndex * 100}%)` }}
-              />
+      {/* Main Container with Pro Left & Right Rails */}
+      <div className="relative z-10 max-w-[1600px] w-full mx-auto px-4 sm:px-6 py-6 flex-1 flex items-start justify-center gap-6">
+        {/* LEFT RAIL: Command & Telemetry */}
+        {!zenMode && (
+          <aside className="hidden 2xl:flex flex-col gap-4 w-56 shrink-0 sticky top-22">
+            <div className={`rounded-2xl p-4 space-y-3 ${cardClass}`}>
+              <div className="flex items-center justify-between">
+                <span className="text-[11px] font-mono font-bold tracking-wider uppercase opacity-70">
+                  SYS // STATUS
+                </span>
+                <span className="flex items-center gap-1 text-[10px] font-mono font-bold text-emerald-500">
+                  <span className="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-pulse" />
+                  LIVE
+                </span>
+              </div>
+
+              <div className={`rounded-xl p-3 space-y-2 font-mono text-xs ${innerSurfaceClass}`}>
+                <div className="flex justify-between">
+                  <span className={mutedTextClass}>GPAX</span>
+                  <span className="font-bold text-emerald-500">{calculatedGpax}</span>
+                </div>
+                <div className="flex justify-between">
+                  <span className={mutedTextClass}>STREAK</span>
+                  <span className="font-bold">{streakStats.currentStreak}d</span>
+                </div>
+                <div className="flex justify-between">
+                  <span className={mutedTextClass}>FOCUS</span>
+                  <span className={`font-bold ${accentTextClass}`}>{todayFocusMinutes}m</span>
+                </div>
+                <div className="flex justify-between">
+                  <span className={mutedTextClass}>PENDING</span>
+                  <span className="font-bold">{pendingTasksCount}</span>
+                </div>
+              </div>
+            </div>
+
+            <div className={`rounded-2xl p-4 space-y-2.5 ${cardClass}`}>
+              <span className="text-[11px] font-mono font-bold tracking-wider uppercase opacity-70 block">
+                NAV // JUMP
+              </span>
               {(
                 [
-                  { id: "overview", label: "Overview" },
-                  { id: "schedule", label: "Timetable & Exam" },
-                  { id: "grades", label: "Grades & GPA" },
-                  { id: "studyhub", label: "Study Hub" },
+                  { id: "overview", label: "01. Overview", badge: `${productivityPercent}%` },
+                  { id: "schedule", label: "02. Timetable", badge: `${todayScheduleItems.length}` },
+                  { id: "grades", label: "03. Grades", badge: calculatedGpa },
+                  { id: "studyhub", label: "04. Study Hub", badge: `${snippets.length}` },
                 ] as const
-              ).map((tab) => (
+              ).map((nav) => (
                 <button
-                  key={tab.id}
+                  key={nav.id}
                   type="button"
-                  onClick={() => handleSwitchTab(tab.id)}
-                  className={`relative z-10 py-2 px-2 rounded-lg text-[11px] sm:text-xs font-bold transition-colors cursor-pointer truncate ${
-                    activeTab === tab.id ? "text-white" : `${mutedTextClass} hover:opacity-90`
+                  onClick={() => handleSwitchTab(nav.id, true)}
+                  className={`w-full flex items-center justify-between px-3 py-2 rounded-xl text-xs font-mono font-bold transition cursor-pointer ${
+                    activeTab === nav.id ? pillActiveClass : `${innerSurfaceClass} hover:opacity-90`
                   }`}
                 >
-                  {tab.label}
+                  <span>{nav.label}</span>
+                  <span className="text-[10px] opacity-80">{nav.badge}</span>
                 </button>
               ))}
             </div>
-          </div>
 
-          <div className={`flex flex-wrap items-center gap-2 text-xs font-mono ${mutedTextClass}`}>
-            <span className={`px-2.5 py-1 rounded-lg ${innerSurfaceClass}`}>
-              Sem: <strong>{selectedSemester}</strong>
-            </span>
-            <span className={`px-2.5 py-1 rounded-lg ${innerSurfaceClass}`}>
-              GPA: <strong className={accentTextClass}>{calculatedGpa}</strong>
-            </span>
-            <span className={`px-2.5 py-1 rounded-lg ${innerSurfaceClass}`}>
-              GPAX: <strong className="text-emerald-500">{calculatedGpax}</strong>
-            </span>
-            {nearestExam && (
-              <span className={`px-2.5 py-1 rounded-lg ${innerSurfaceClass}`}>
-                Next Exam: <strong className="text-amber-500">{nearestExam.courseCode} ({nearestExam.daysLeft}d)</strong>
+            <div className={`rounded-2xl p-4 space-y-2.5 ${cardClass}`}>
+              <span className="text-[11px] font-mono font-bold tracking-wider uppercase opacity-70 block">
+                QUICK // LAUNCH
               </span>
-            )}
-          </div>
-        </section>
+              <button
+                type="button"
+                onClick={handleQuickAddAssignment}
+                className={`w-full text-left text-xs font-mono font-bold px-3 py-2 rounded-xl transition cursor-pointer ${accentBtnClass}`}
+              >
+                + New Task
+              </button>
+              <button
+                type="button"
+                onClick={() => setIsRunning((r) => !r)}
+                className={`w-full text-left text-xs font-mono font-bold px-3 py-2 rounded-xl transition cursor-pointer ${innerSurfaceClass}`}
+              >
+                {isRunning ? `⏸ Pause (${formatTime(secondsLeft)})` : `▶ Focus (${selectedMinutes}m)`}
+              </button>
+            </div>
+          </aside>
+        )}
 
-        {/* ================= SMART OVERVIEW TAB ================= */}
-        {activeTab === "overview" && (
-          <div key="overview" className="space-y-6 animate-tab-panel">
-            <section className={`rounded-2xl p-5 sm:p-6 space-y-4 ${cardClass}`}>
-              <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4">
-                <div className="space-y-1">
-                  <div
-                    className={`inline-flex items-center gap-2 text-xs font-semibold px-3 py-1 rounded-full border ${
-                      isDark
-                        ? "bg-indigo-950/60 text-indigo-300 border-indigo-800/70"
-                        : "bg-sky-50 text-[#0284C7] border-sky-200"
+        {/* CENTER WORKSPACE */}
+        <main className="max-w-7xl w-full flex-1 min-w-0 space-y-6">
+          {/* Top Navigation Switcher (4 Tabs) */}
+          <section className={`rounded-2xl p-4 sm:p-5 flex flex-col lg:flex-row lg:items-center justify-between gap-4 ${cardClass}`}>
+            <div ref={contentAnchorRef} className="scroll-mt-20">
+              <div
+                className={`relative grid grid-cols-4 p-1 rounded-xl border w-full sm:w-[460px] ${
+                  isDark ? "bg-[#0D1117] border-[#30363D]" : "bg-slate-100 border-slate-300/80"
+                }`}
+              >
+                <div
+                  className={`absolute top-1 bottom-1 left-1 w-[calc((100%-0.5rem)/4)] rounded-lg transition-transform duration-300 ease-out ${pillActiveClass}`}
+                  style={{ transform: `translateX(${tabIndex * 100}%)` }}
+                />
+                {(
+                  [
+                    { id: "overview", label: "Overview" },
+                    { id: "schedule", label: "Timetable & Exam" },
+                    { id: "grades", label: "Grades & GPA" },
+                    { id: "studyhub", label: "Study Hub" },
+                  ] as const
+                ).map((tab) => (
+                  <button
+                    key={tab.id}
+                    type="button"
+                    onClick={() => handleSwitchTab(tab.id)}
+                    className={`relative z-10 py-2 px-2 rounded-lg text-[11px] sm:text-xs font-bold transition-colors cursor-pointer truncate ${
+                      activeTab === tab.id ? "text-white" : `${mutedTextClass} hover:opacity-90`
                     }`}
                   >
-                    <span>Smart Student Dashboard</span>
-                    <span>•</span>
-                    <span className="font-mono">{formattedThaiDate}</span>
-                  </div>
-                  <h1 className="text-2xl sm:text-3xl font-extrabold tracking-tight">
-                    ยินดีต้อนรับกลับสู่ SmartStudy, PakinDevX
-                  </h1>
-                  <p className={`text-sm ${mutedTextClass}`}>{DAILY_MOTIVATIONS[todayCode]}</p>
-                </div>
-
-                <div className={`flex items-center gap-2.5 rounded-xl px-3.5 py-2.5 lg:min-w-[320px] ${innerSurfaceClass}`}>
-                  <span className={`text-xs font-mono font-bold shrink-0 ${accentTextClass}`}>GOAL</span>
-                  <input
-                    type="text"
-                    value={dailyGoal}
-                    onChange={(e) => setDailyGoal(e.target.value)}
-                    aria-label="เป้าหมายประจำวัน"
-                    className="w-full bg-transparent text-xs sm:text-sm focus:outline-none"
-                  />
-                </div>
-              </div>
-            </section>
-
-            <section className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-4">
-              <div className={`rounded-2xl p-5 space-y-3 transition ${cardClass}`}>
-                <div className="flex items-center justify-between">
-                  <span className={`text-xs font-semibold ${mutedTextClass}`}>Daily Productivity</span>
-                  <span className={`text-sm font-mono font-extrabold tabular-nums ${accentTextClass}`}>
-                    {productivityPercent}%
-                  </span>
-                </div>
-                <div className="flex items-baseline justify-between">
-                  <span className="text-2xl font-extrabold tabular-nums">
-                    {completedCount}/{totalTasksCount}
-                  </span>
-                  <span className={`text-xs tabular-nums ${mutedTextClass}`}>ค้าง {pendingTasksCount} งาน</span>
-                </div>
-                <div className={`w-full h-2 rounded-full overflow-hidden ${isDark ? "bg-[#0D1117]" : "bg-slate-200"}`}>
-                  <div
-                    className="h-full bg-gradient-to-r from-[#0284C7] to-indigo-400 rounded-full transition-all duration-500"
-                    style={{ width: `${productivityPercent}%` }}
-                  />
-                </div>
-              </div>
-
-              <div className={`rounded-2xl p-5 space-y-2 transition ${cardClass}`}>
-                <div className="flex items-center justify-between">
-                  <span className={`text-xs font-semibold ${mutedTextClass}`}>Focus Time Today</span>
-                  <span className={`text-[11px] font-mono ${accentTextClass}`}>{completedSessionsCount} sessions</span>
-                </div>
-                <div className="flex items-baseline justify-between">
-                  <span className="text-2xl font-extrabold tabular-nums">{todayFocusMinutes}m</span>
-                  <span className={`text-xs tabular-nums ${mutedTextClass}`}>รวม {totalFocusMinutes}m</span>
-                </div>
-                <p className={`text-xs tabular-nums ${mutedTextClass}`}>
-                  เฉลี่ย {averageFocusMinutes}m / session • 7 วัน {weeklyFocusTotalMinutes}m
-                </p>
-              </div>
-
-              <div className={`rounded-2xl p-5 space-y-2 transition ${cardClass}`}>
-                <div className="flex items-center justify-between">
-                  <span className={`text-xs font-semibold ${mutedTextClass}`}>Study Streak</span>
-                  <span className="text-[11px] font-mono text-emerald-500 font-bold">
-                    Best {streakStats.longestStreak}d
-                  </span>
-                </div>
-                <div className="flex items-baseline justify-between">
-                  <span className="text-2xl font-extrabold text-emerald-500 tabular-nums">
-                    {streakStats.currentStreak} วัน
-                  </span>
-                  <span className={`text-xs tabular-nums ${mutedTextClass}`}>รวม {streakStats.totalActiveDays} วัน</span>
-                </div>
-                <p className={`text-xs ${mutedTextClass}`}>นับจากกิจกรรมจริง (เสร็จงาน / จบ Focus / ทบทวนสอบ)</p>
-              </div>
-
-              <div className={`rounded-2xl p-5 space-y-2 transition ${cardClass}`}>
-                <div className="flex items-center justify-between">
-                  <span className={`text-xs font-semibold ${mutedTextClass}`}>Exam Countdown</span>
-                  <span className="text-[11px] font-mono text-amber-500 font-bold">
-                    {nearestExam ? nearestExam.examType : "No Exam"}
-                  </span>
-                </div>
-                <div className="flex items-baseline justify-between">
-                  <span className="text-2xl font-extrabold text-amber-500 tabular-nums">
-                    {nearestExam ? `${nearestExam.daysLeft} วัน` : "—"}
-                  </span>
-                  <button
-                    type="button"
-                    onClick={() => handleSwitchTab("schedule", true)}
-                    className={`text-xs font-semibold hover:underline cursor-pointer ${accentTextClass}`}
-                  >
-                    ดูตารางสอบ →
+                    {tab.label}
                   </button>
-                </div>
-                <p className={`text-xs truncate ${mutedTextClass}`}>
-                  {nearestExam ? `${nearestExam.courseCode} • ${nearestExam.date}` : "ยังไม่มีกำหนดสอบที่บันทึกไว้"}
-                </p>
+                ))}
               </div>
-            </section>
+            </div>
 
-            <section className="grid grid-cols-1 lg:grid-cols-12 gap-6">
-              <div className={`lg:col-span-5 rounded-2xl p-5 sm:p-6 space-y-4 ${cardClass}`}>
-                <div className="flex items-center justify-between gap-2">
-                  <div>
-                    <h2 className="text-lg font-bold">Today&apos;s Schedule</h2>
-                    <p className={`text-xs font-mono ${mutedTextClass}`}>
-                      {todayCode} • {todayScheduleItems.length} คาบเรียนวันนี้
-                    </p>
+            <div className={`flex flex-wrap items-center gap-2 text-xs font-mono ${mutedTextClass}`}>
+              <span className={`px-2.5 py-1 rounded-lg ${innerSurfaceClass}`}>
+                Sem: <strong>{selectedSemester}</strong>
+              </span>
+              <span className={`px-2.5 py-1 rounded-lg ${innerSurfaceClass}`}>
+                GPA: <strong className={accentTextClass}>{calculatedGpa}</strong>
+              </span>
+              <span className={`px-2.5 py-1 rounded-lg ${innerSurfaceClass}`}>
+                GPAX: <strong className="text-emerald-500">{calculatedGpax}</strong>
+              </span>
+              {nearestExam && (
+                <span className={`px-2.5 py-1 rounded-lg ${innerSurfaceClass}`}>
+                  Next Exam: <strong className="text-amber-500">{nearestExam.courseCode} ({nearestExam.daysLeft}d)</strong>
+                </span>
+              )}
+            </div>
+          </section>
+
+          {/* ================= SMART OVERVIEW TAB ================= */}
+          {activeTab === "overview" && (
+            <div key="overview" className="space-y-6 animate-tab-panel">
+              <section className={`rounded-2xl p-5 sm:p-6 space-y-4 ${cardClass}`}>
+                <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4">
+                  <div className="space-y-1">
+                    <div
+                      className={`inline-flex items-center gap-2 text-xs font-semibold px-3 py-1 rounded-full border ${
+                        isDark
+                          ? "bg-indigo-950/60 text-indigo-300 border-indigo-800/70"
+                          : "bg-sky-50 text-[#0284C7] border-sky-200"
+                      }`}
+                    >
+                      <span>Smart Student Dashboard</span>
+                      <span>•</span>
+                      <span className="font-mono">{formattedThaiDate}</span>
+                    </div>
+                    <h1 className="text-2xl sm:text-3xl font-extrabold tracking-tight">
+                      ยินดีต้อนรับกลับสู่ SmartStudy, PakinDevX
+                    </h1>
+                    <p className={`text-sm ${mutedTextClass}`}>{DAILY_MOTIVATIONS[todayCode]}</p>
                   </div>
-                  <button
-                    type="button"
-                    onClick={() => handleSwitchTab("schedule", true)}
-                    className={`text-xs font-semibold hover:underline cursor-pointer ${accentTextClass}`}
-                  >
-                    จัดการตาราง →
-                  </button>
-                </div>
 
-                {countdownToNextClass && nextUpcomingClass && (
-                  <div
-                    className={`rounded-xl px-3.5 py-2.5 flex items-center justify-between gap-2 text-xs border ${
-                      isDark
-                        ? "bg-indigo-950/50 border-indigo-700/60 text-indigo-200"
-                        : "bg-sky-50 border-sky-200 text-[#0F172A]"
-                    }`}
-                  >
-                    <span>
-                      คาบถัดไป: <strong className="font-mono">{nextUpcomingClass.code}</strong> ({nextUpcomingClass.room})
+                  <div className={`flex items-center gap-2.5 rounded-xl px-3.5 py-2.5 lg:min-w-[320px] ${innerSurfaceClass}`}>
+                    <span className={`text-xs font-mono font-bold shrink-0 ${accentTextClass}`}>GOAL</span>
+                    <input
+                      type="text"
+                      value={dailyGoal}
+                      onChange={(e) => setDailyGoal(e.target.value)}
+                      aria-label="เป้าหมายประจำวัน"
+                      className="w-full bg-transparent text-xs sm:text-sm focus:outline-none"
+                    />
+                  </div>
+                </div>
+              </section>
+
+              <section className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-4">
+                <div className={`rounded-2xl p-5 space-y-3 transition ${cardClass}`}>
+                  <div className="flex items-center justify-between">
+                    <span className={`text-xs font-semibold ${mutedTextClass}`}>Daily Productivity</span>
+                    <span className={`text-sm font-mono font-extrabold tabular-nums ${accentTextClass}`}>
+                      {productivityPercent}%
                     </span>
-                    <span className={`font-mono font-bold shrink-0 ${accentTextClass}`}>อีก {countdownToNextClass}</span>
                   </div>
-                )}
+                  <div className="flex items-baseline justify-between">
+                    <span className="text-2xl font-extrabold tabular-nums">
+                      {completedCount}/{totalTasksCount}
+                    </span>
+                    <span className={`text-xs tabular-nums ${mutedTextClass}`}>ค้าง {pendingTasksCount} งาน</span>
+                  </div>
+                  <div className={`w-full h-2 rounded-full overflow-hidden ${isDark ? "bg-[#0D1117]" : "bg-slate-200"}`}>
+                    <div
+                      className="h-full bg-gradient-to-r from-[#0284C7] to-indigo-400 rounded-full transition-all duration-500"
+                      style={{ width: `${productivityPercent}%` }}
+                    />
+                  </div>
+                </div>
 
-                {todayScheduleItems.length === 0 ? (
-                  <div className={`border border-dashed rounded-xl p-6 text-center space-y-2 ${innerSurfaceClass}`}>
-                    <p className="text-sm font-semibold">วันนี้ ({todayCode}) ไม่มีคาบเรียน</p>
-                    <p className={`text-xs ${mutedTextClass}`}>ใช้เวลานี้ทบทวน Flashcards เคลียร์การบ้าน หรือทำ Focus Session ได้เลย</p>
+                <div className={`rounded-2xl p-5 space-y-2 transition ${cardClass}`}>
+                  <div className="flex items-center justify-between">
+                    <span className={`text-xs font-semibold ${mutedTextClass}`}>Focus Time Today</span>
+                    <span className={`text-[11px] font-mono ${accentTextClass}`}>{completedSessionsCount} sessions</span>
                   </div>
-                ) : (
-                  <div className="space-y-2.5">
-                    {todayScheduleItems.map((item) => {
-                      const isActive = item.status === "In Progress";
-                      const isDone = item.status === "Completed";
-                      return (
-                        <div
-                          key={item.id}
-                          className={`rounded-xl p-3.5 border transition ${
-                            isActive
-                              ? isDark
-                                ? "bg-indigo-950/45 border-indigo-500"
-                                : "bg-sky-50/90 border-[#0284C7]"
-                              : isDone
-                              ? `${innerSurfaceClass} opacity-70`
-                              : innerSurfaceClass
-                          }`}
-                        >
-                          <div className="flex items-center justify-between gap-2">
-                            <span className={`text-xs font-mono font-bold ${accentTextClass}`}>{item.time}</span>
-                            <span
-                              className={`text-[11px] font-mono font-bold px-2 py-0.5 rounded-full border ${
-                                isActive
-                                  ? "bg-emerald-500/15 text-emerald-500 border-emerald-500/40"
-                                  : isDone
-                                  ? `${innerSurfaceClass} ${mutedTextClass}`
-                                  : isDark
-                                  ? "bg-sky-950/70 text-sky-300 border-sky-800"
-                                  : "bg-sky-50 text-[#0284C7] border-sky-200"
-                              }`}
-                            >
-                              {item.status}
-                            </span>
-                          </div>
-                          <div className="mt-1.5 flex items-center justify-between gap-2">
-                            <p className="text-sm font-bold truncate">
-                              {item.code} ({getSubjectAbbr(item.title)}) — {item.title}
-                            </p>
-                            <span className={`text-xs font-mono px-2 py-0.5 rounded shrink-0 ${innerSurfaceClass}`}>
-                              {item.room}
-                            </span>
-                          </div>
-                        </div>
-                      );
-                    })}
+                  <div className="flex items-baseline justify-between">
+                    <span className="text-2xl font-extrabold tabular-nums">{todayFocusMinutes}m</span>
+                    <span className={`text-xs tabular-nums ${mutedTextClass}`}>รวม {totalFocusMinutes}m</span>
                   </div>
-                )}
-              </div>
+                  <p className={`text-xs tabular-nums ${mutedTextClass}`}>
+                    เฉลี่ย {averageFocusMinutes}m / session • 7 วัน {weeklyFocusTotalMinutes}m
+                  </p>
+                </div>
 
-              <div className={`lg:col-span-7 rounded-2xl p-5 sm:p-6 space-y-4 ${cardClass}`}>
-                <div className="flex flex-wrap items-center justify-between gap-2">
-                  <h2 className="text-lg font-bold">Upcoming Tasks &amp; Assignments</h2>
-                  <div className="flex flex-wrap items-center gap-1.5">
+                <div className={`rounded-2xl p-5 space-y-2 transition ${cardClass}`}>
+                  <div className="flex items-center justify-between">
+                    <span className={`text-xs font-semibold ${mutedTextClass}`}>Study Streak</span>
+                    <span className="text-[11px] font-mono text-emerald-500 font-bold">
+                      Best {streakStats.longestStreak}d
+                    </span>
+                  </div>
+                  <div className="flex items-baseline justify-between">
+                    <span className="text-2xl font-extrabold text-emerald-500 tabular-nums">
+                      {streakStats.currentStreak} วัน
+                    </span>
+                    <span className={`text-xs tabular-nums ${mutedTextClass}`}>รวม {streakStats.totalActiveDays} วัน</span>
+                  </div>
+                  <p className={`text-xs ${mutedTextClass}`}>นับจากกิจกรรมจริง (เสร็จงาน / จบ Focus / ทบทวนสอบ)</p>
+                </div>
+
+                <div className={`rounded-2xl p-5 space-y-2 transition ${cardClass}`}>
+                  <div className="flex items-center justify-between">
+                    <span className={`text-xs font-semibold ${mutedTextClass}`}>Exam Countdown</span>
+                    <span className="text-[11px] font-mono text-amber-500 font-bold">
+                      {nearestExam ? nearestExam.examType : "No Exam"}
+                    </span>
+                  </div>
+                  <div className="flex items-baseline justify-between">
+                    <span className="text-2xl font-extrabold text-amber-500 tabular-nums">
+                      {nearestExam ? `${nearestExam.daysLeft} วัน` : "—"}
+                    </span>
                     <button
                       type="button"
-                      onClick={() => setSortByDue((s) => !s)}
-                      className={`text-xs font-mono font-bold px-2.5 py-1 rounded-lg border transition cursor-pointer ${
-                        sortByDue
-                          ? isDark
-                            ? "bg-indigo-950/70 text-indigo-300 border-indigo-700"
-                            : "bg-sky-50 text-[#0284C7] border-sky-200"
-                          : innerSurfaceClass
+                      onClick={() => handleSwitchTab("schedule", true)}
+                      className={`text-xs font-semibold hover:underline cursor-pointer ${accentTextClass}`}
+                    >
+                      ดูตารางสอบ →
+                    </button>
+                  </div>
+                  <p className={`text-xs truncate ${mutedTextClass}`}>
+                    {nearestExam ? `${nearestExam.courseCode} • ${nearestExam.date}` : "ยังไม่มีกำหนดสอบที่บันทึกไว้"}
+                  </p>
+                </div>
+              </section>
+
+              <section className="grid grid-cols-1 lg:grid-cols-12 gap-6">
+                <div className={`lg:col-span-5 rounded-2xl p-5 sm:p-6 space-y-4 ${cardClass}`}>
+                  <div className="flex items-center justify-between gap-2">
+                    <div>
+                      <h2 className="text-lg font-bold">Today&apos;s Schedule</h2>
+                      <p className={`text-xs font-mono ${mutedTextClass}`}>
+                        {todayCode} • {todayScheduleItems.length} คาบเรียนวันนี้
+                      </p>
+                    </div>
+                    <button
+                      type="button"
+                      onClick={() => handleSwitchTab("schedule", true)}
+                      className={`text-xs font-semibold hover:underline cursor-pointer ${accentTextClass}`}
+                    >
+                      จัดการตาราง →
+                    </button>
+                  </div>
+
+                  {countdownToNextClass && nextUpcomingClass && (
+                    <div
+                      className={`rounded-xl px-3.5 py-2.5 flex items-center justify-between gap-2 text-xs border ${
+                        isDark
+                          ? "bg-indigo-950/50 border-indigo-700/60 text-indigo-200"
+                          : "bg-sky-50 border-sky-200 text-[#0F172A]"
                       }`}
                     >
-                      Deadline {sortByDue ? "↑" : "—"}
-                    </button>
+                      <span>
+                        คาบถัดไป: <strong className="font-mono">{nextUpcomingClass.code}</strong> ({nextUpcomingClass.room})
+                      </span>
+                      <span className={`font-mono font-bold shrink-0 ${accentTextClass}`}>อีก {countdownToNextClass}</span>
+                    </div>
+                  )}
 
-                    <select
-                      value={taskCourseFilter}
-                      onChange={(e) => setTaskCourseFilter(e.target.value)}
-                      aria-label="กรองตามรายวิชา"
-                      className={`text-xs font-mono font-bold rounded-lg px-2.5 py-1 focus:outline-none ${innerSurfaceClass}`}
-                    >
-                      <option value="ALL">ALL</option>
-                      {courseOptions.map((opt) => (
-                        <option key={opt.code} value={opt.code}>
-                          {opt.shortLabel}
-                        </option>
-                      ))}
-                    </select>
-
-                    {(
-                      [
-                        { key: "all", label: "ทั้งหมด" },
-                        { key: "urgent", label: `ใกล้ส่ง (${urgentTasksCount})` },
-                        { key: "active", label: "ค้าง" },
-                        { key: "completed", label: "เสร็จ" },
-                      ] as const
-                    ).map((f) => (
-                      <button
-                        key={f.key}
-                        type="button"
-                        onClick={() => setTaskFilter(f.key)}
-                        className={`text-xs font-semibold px-2.5 py-1 rounded-lg border transition cursor-pointer ${
-                          taskFilter === f.key ? `${pillActiveClass} border-transparent` : `${innerSurfaceClass} ${mutedTextClass}`
-                        }`}
-                      >
-                        {f.label}
-                      </button>
-                    ))}
-                  </div>
+                  {todayScheduleItems.length === 0 ? (
+                    <div className={`border border-dashed rounded-xl p-6 text-center space-y-2 ${innerSurfaceClass}`}>
+                      <p className="text-sm font-semibold">วันนี้ ({todayCode}) ไม่มีคาบเรียน</p>
+                      <p className={`text-xs ${mutedTextClass}`}>ใช้เวลานี้ทบทวน Flashcards เคลียร์การบ้าน หรือทำ Focus Session ได้เลย</p>
+                    </div>
+                  ) : (
+                    <div className="space-y-2.5">
+                      {todayScheduleItems.map((item) => {
+                        const isActive = item.status === "In Progress";
+                        const isDone = item.status === "Completed";
+                        return (
+                          <div
+                            key={item.id}
+                            className={`rounded-xl p-3.5 border transition ${
+                              isActive
+                                ? isDark
+                                  ? "bg-indigo-950/45 border-indigo-500"
+                                  : "bg-sky-50/90 border-[#0284C7]"
+                                : isDone
+                                ? `${innerSurfaceClass} opacity-70`
+                                : innerSurfaceClass
+                            }`}
+                          >
+                            <div className="flex items-center justify-between gap-2">
+                              <span className={`text-xs font-mono font-bold ${accentTextClass}`}>{item.time}</span>
+                              <span
+                                className={`text-[11px] font-mono font-bold px-2 py-0.5 rounded-full border ${
+                                  isActive
+                                    ? "bg-emerald-500/15 text-emerald-500 border-emerald-500/40"
+                                    : isDone
+                                    ? `${innerSurfaceClass} ${mutedTextClass}`
+                                    : isDark
+                                    ? "bg-sky-950/70 text-sky-300 border-sky-800"
+                                    : "bg-sky-50 text-[#0284C7] border-sky-200"
+                                }`}
+                              >
+                                {item.status}
+                              </span>
+                            </div>
+                            <div className="mt-1.5 flex items-center justify-between gap-2">
+                              <p className="text-sm font-bold truncate">
+                                {item.code} ({getSubjectAbbr(item.title)}) — {item.title}
+                              </p>
+                              <span className={`text-xs font-mono px-2 py-0.5 rounded shrink-0 ${innerSurfaceClass}`}>
+                                {item.room}
+                              </span>
+                            </div>
+                          </div>
+                        );
+                      })}
+                    </div>
+                  )}
                 </div>
 
-                <form onSubmit={handleAddTask} className={`rounded-xl p-3 space-y-2.5 ${innerSurfaceClass}`}>
-                  <div className="flex flex-col sm:flex-row gap-2">
-                    <input
-                      ref={taskInputRef}
-                      type="text"
-                      placeholder="เพิ่มการบ้านหรือรายการงานใหม่..."
-                      value={newTaskTitle}
-                      onChange={(e) => setNewTaskTitle(e.target.value)}
-                      className={`flex-1 rounded-lg px-3 py-2 text-sm focus:outline-none ${
-                        isDark ? "bg-[#161B22] border border-[#30363D]" : "bg-white border border-slate-300"
-                      }`}
-                    />
-                    <select
-                      value={newTaskCourse}
-                      onChange={(e) => setNewTaskCourse(e.target.value)}
-                      disabled={courseOptions.length === 0}
-                      className={`sm:w-40 rounded-lg px-3 py-2 text-xs font-mono font-bold focus:outline-none ${
-                        isDark ? "bg-[#161B22] border border-[#30363D]" : "bg-white border border-slate-300"
-                      }`}
-                    >
-                      {courseOptions.map((opt) => (
-                        <option key={opt.code} value={opt.code}>
-                          {opt.shortLabel}
-                        </option>
-                      ))}
-                    </select>
-                  </div>
-
+                <div className={`lg:col-span-7 rounded-2xl p-5 sm:p-6 space-y-4 ${cardClass}`}>
                   <div className="flex flex-wrap items-center justify-between gap-2">
+                    <h2 className="text-lg font-bold">Upcoming Tasks &amp; Assignments</h2>
                     <div className="flex flex-wrap items-center gap-1.5">
-                      <input
-                        type="date"
-                        value={newTaskDueDate}
-                        onChange={(e) => setNewTaskDueDate(e.target.value)}
-                        className={`rounded-lg px-2.5 py-1 text-xs font-mono focus:outline-none ${
-                          isDark ? "bg-[#161B22] border border-[#30363D]" : "bg-white border border-slate-300"
+                      <button
+                        type="button"
+                        onClick={() => setSortByDue((s) => !s)}
+                        className={`text-xs font-mono font-bold px-2.5 py-1 rounded-lg border transition cursor-pointer ${
+                          sortByDue
+                            ? isDark
+                              ? "bg-indigo-950/70 text-indigo-300 border-indigo-700"
+                              : "bg-sky-50 text-[#0284C7] border-sky-200"
+                            : innerSurfaceClass
                         }`}
-                      />
-                      <input
-                        type="time"
-                        value={newTaskDueTime}
-                        onChange={(e) => setNewTaskDueTime(e.target.value)}
-                        className={`rounded-lg px-2 py-1 text-xs font-mono focus:outline-none ${
-                          isDark ? "bg-[#161B22] border border-[#30363D]" : "bg-white border border-slate-300"
-                        }`}
-                      />
-                      {[
-                        { label: "วันนี้", offset: 0 },
-                        { label: "พรุ่งนี้", offset: 1 },
-                        { label: "+3 วัน", offset: 3 },
-                      ].map((q) => (
+                      >
+                        Deadline {sortByDue ? "↑" : "—"}
+                      </button>
+
+                      <select
+                        value={taskCourseFilter}
+                        onChange={(e) => setTaskCourseFilter(e.target.value)}
+                        aria-label="กรองตามรายวิชา"
+                        className={`text-xs font-mono font-bold rounded-lg px-2.5 py-1 focus:outline-none ${innerSurfaceClass}`}
+                      >
+                        <option value="ALL">ALL</option>
+                        {courseOptions.map((opt) => (
+                          <option key={opt.code} value={opt.code}>
+                            {opt.shortLabel}
+                          </option>
+                        ))}
+                      </select>
+
+                      {(
+                        [
+                          { key: "all", label: "ทั้งหมด" },
+                          { key: "urgent", label: `ใกล้ส่ง (${urgentTasksCount})` },
+                          { key: "active", label: "ค้าง" },
+                          { key: "completed", label: "เสร็จ" },
+                        ] as const
+                      ).map((f) => (
                         <button
-                          key={q.label}
+                          key={f.key}
                           type="button"
-                          onClick={() => setNewTaskDueDate(addDaysToDateKey(todayKey, q.offset))}
-                          className={`text-[11px] font-bold px-2 py-1 rounded-lg border transition cursor-pointer ${
-                            isDark
-                              ? "bg-[#161B22] hover:bg-indigo-950/60 text-[#8B949E] hover:text-indigo-300 border-[#30363D]"
-                              : "bg-white hover:bg-sky-50 text-slate-600 hover:text-[#0284C7] border-slate-200"
+                          onClick={() => setTaskFilter(f.key)}
+                          className={`text-xs font-semibold px-2.5 py-1 rounded-lg border transition cursor-pointer ${
+                            taskFilter === f.key ? `${pillActiveClass} border-transparent` : `${innerSurfaceClass} ${mutedTextClass}`
                           }`}
                         >
-                          {q.label}
+                          {f.label}
                         </button>
                       ))}
                     </div>
-
-                    <button
-                      type="submit"
-                      className={`font-semibold text-xs px-4 py-1.5 rounded-lg transition cursor-pointer ${accentBtnClass}`}
-                    >
-                      + เพิ่มงาน
-                    </button>
                   </div>
-                </form>
 
-                {editingTaskId && (
-                  <form onSubmit={handleSaveTaskEdit} className={`rounded-xl p-3.5 space-y-2.5 border ${innerSurfaceClass}`}>
-                    <div className="flex items-center justify-between">
-                      <span className={`text-xs font-bold ${accentTextClass}`}>แก้ไขรายละเอียดงาน</span>
-                      <button
-                        type="button"
-                        onClick={() => setEditingTaskId(null)}
-                        className={`text-xs cursor-pointer ${mutedTextClass}`}
-                      >
-                        ปิด
-                      </button>
-                    </div>
-                    <div className="grid grid-cols-1 sm:grid-cols-12 gap-2">
+                  <form onSubmit={handleAddTask} className={`rounded-xl p-3 space-y-2.5 ${innerSurfaceClass}`}>
+                    <div className="flex flex-col sm:flex-row gap-2">
                       <input
+                        ref={taskInputRef}
                         type="text"
-                        value={editTaskTitle}
-                        onChange={(e) => setEditTaskTitle(e.target.value)}
-                        className={`sm:col-span-5 rounded-lg px-3 py-1.5 text-xs ${
+                        placeholder="เพิ่มการบ้านหรือรายการงานใหม่..."
+                        value={newTaskTitle}
+                        onChange={(e) => setNewTaskTitle(e.target.value)}
+                        className={`flex-1 rounded-lg px-3 py-2 text-sm focus:outline-none ${
                           isDark ? "bg-[#161B22] border border-[#30363D]" : "bg-white border border-slate-300"
                         }`}
                       />
                       <select
-                        value={editTaskCourse}
-                        onChange={(e) => setEditTaskCourse(e.target.value)}
-                        className={`sm:col-span-3 rounded-lg px-2 py-1.5 text-xs font-mono ${
+                        value={newTaskCourse}
+                        onChange={(e) => setNewTaskCourse(e.target.value)}
+                        disabled={courseOptions.length === 0}
+                        className={`sm:w-40 rounded-lg px-3 py-2 text-xs font-mono font-bold focus:outline-none ${
                           isDark ? "bg-[#161B22] border border-[#30363D]" : "bg-white border border-slate-300"
                         }`}
                       >
@@ -2752,109 +2781,1037 @@ export default function PakinDevXWorkspace() {
                           </option>
                         ))}
                       </select>
-                      <input
-                        type="date"
-                        value={editTaskDueDate}
-                        onChange={(e) => setEditTaskDueDate(e.target.value)}
-                        className={`sm:col-span-2 rounded-lg px-2 py-1.5 text-xs font-mono ${
-                          isDark ? "bg-[#161B22] border border-[#30363D]" : "bg-white border border-slate-300"
-                        }`}
-                      />
-                      <input
-                        type="time"
-                        value={editTaskDueTime}
-                        onChange={(e) => setEditTaskDueTime(e.target.value)}
-                        className={`sm:col-span-2 rounded-lg px-2 py-1.5 text-xs font-mono ${
-                          isDark ? "bg-[#161B22] border border-[#30363D]" : "bg-white border border-slate-300"
-                        }`}
-                      />
                     </div>
-                    <div className="flex justify-end">
+
+                    <div className="flex flex-wrap items-center justify-between gap-2">
+                      <div className="flex flex-wrap items-center gap-1.5">
+                        <input
+                          type="date"
+                          value={newTaskDueDate}
+                          onChange={(e) => setNewTaskDueDate(e.target.value)}
+                          className={`rounded-lg px-2.5 py-1 text-xs font-mono focus:outline-none ${
+                            isDark ? "bg-[#161B22] border border-[#30363D]" : "bg-white border border-slate-300"
+                          }`}
+                        />
+                        <input
+                          type="time"
+                          value={newTaskDueTime}
+                          onChange={(e) => setNewTaskDueTime(e.target.value)}
+                          className={`rounded-lg px-2 py-1 text-xs font-mono focus:outline-none ${
+                            isDark ? "bg-[#161B22] border border-[#30363D]" : "bg-white border border-slate-300"
+                          }`}
+                        />
+                        {[
+                          { label: "วันนี้", offset: 0 },
+                          { label: "พรุ่งนี้", offset: 1 },
+                          { label: "+3 วัน", offset: 3 },
+                        ].map((q) => (
+                          <button
+                            key={q.label}
+                            type="button"
+                            onClick={() => setNewTaskDueDate(addDaysToDateKey(todayKey, q.offset))}
+                            className={`text-[11px] font-bold px-2 py-1 rounded-lg border transition cursor-pointer ${
+                              isDark
+                                ? "bg-[#161B22] hover:bg-indigo-950/60 text-[#8B949E] hover:text-indigo-300 border-[#30363D]"
+                                : "bg-white hover:bg-sky-50 text-slate-600 hover:text-[#0284C7] border-slate-200"
+                            }`}
+                          >
+                            {q.label}
+                          </button>
+                        ))}
+                      </div>
+
                       <button
                         type="submit"
-                        className={`text-xs font-bold px-3.5 py-1.5 rounded-lg cursor-pointer ${accentBtnClass}`}
+                        className={`font-semibold text-xs px-4 py-1.5 rounded-lg transition cursor-pointer ${accentBtnClass}`}
                       >
-                        บันทึกการแก้ไข
+                        + เพิ่มงาน
                       </button>
                     </div>
                   </form>
-                )}
 
-                <div className="space-y-2 max-h-80 overflow-y-auto pr-1">
-                  {upcomingTasks.length === 0 ? (
-                    <div className={`text-sm text-center py-6 rounded-xl border border-dashed ${innerSurfaceClass} ${mutedTextClass}`}>
-                      ไม่มีรายการงานในหมวดที่เลือก
-                    </div>
-                  ) : (
-                    upcomingTasks.map((task) => {
-                      const meta = getDueMeta(task.dueDate, task.dueTime, task.completed, currentDateObj, todayKey, isDark);
-                      return (
-                        <div
-                          key={task.id}
-                          className={`rounded-xl px-3.5 py-2.5 flex flex-col sm:flex-row sm:items-center justify-between gap-2 transition ${
-                            task.completed ? `${innerSurfaceClass} opacity-65` : innerSurfaceClass
+                  {editingTaskId && (
+                    <form onSubmit={handleSaveTaskEdit} className={`rounded-xl p-3.5 space-y-2.5 border ${innerSurfaceClass}`}>
+                      <div className="flex items-center justify-between">
+                        <span className={`text-xs font-bold ${accentTextClass}`}>แก้ไขรายละเอียดงาน</span>
+                        <button
+                          type="button"
+                          onClick={() => setEditingTaskId(null)}
+                          className={`text-xs cursor-pointer ${mutedTextClass}`}
+                        >
+                          ปิด
+                        </button>
+                      </div>
+                      <div className="grid grid-cols-1 sm:grid-cols-12 gap-2">
+                        <input
+                          type="text"
+                          value={editTaskTitle}
+                          onChange={(e) => setEditTaskTitle(e.target.value)}
+                          className={`sm:col-span-5 rounded-lg px-3 py-1.5 text-xs ${
+                            isDark ? "bg-[#161B22] border border-[#30363D]" : "bg-white border border-slate-300"
+                          }`}
+                        />
+                        <select
+                          value={editTaskCourse}
+                          onChange={(e) => setEditTaskCourse(e.target.value)}
+                          className={`sm:col-span-3 rounded-lg px-2 py-1.5 text-xs font-mono ${
+                            isDark ? "bg-[#161B22] border border-[#30363D]" : "bg-white border border-slate-300"
                           }`}
                         >
-                          <div className="flex items-start gap-3 min-w-0 flex-1">
-                            <input
-                              type="checkbox"
-                              checked={task.completed}
-                              onChange={() => toggleTask(task.id)}
-                              aria-label={`Mark ${task.title} as complete`}
-                              className="w-4 h-4 accent-[#0284C7] cursor-pointer mt-1 shrink-0"
-                            />
-                            <button
-                              type="button"
-                              onClick={() => openEditTaskModal(task)}
-                              className="text-left min-w-0 flex-1 cursor-pointer group"
-                            >
-                              <p
-                                className={`text-sm font-semibold truncate transition ${
-                                  task.completed ? `line-through ${mutedTextClass}` : ""
-                                }`}
+                          {courseOptions.map((opt) => (
+                            <option key={opt.code} value={opt.code}>
+                              {opt.shortLabel}
+                            </option>
+                          ))}
+                        </select>
+                        <input
+                          type="date"
+                          value={editTaskDueDate}
+                          onChange={(e) => setEditTaskDueDate(e.target.value)}
+                          className={`sm:col-span-2 rounded-lg px-2 py-1.5 text-xs font-mono ${
+                            isDark ? "bg-[#161B22] border border-[#30363D]" : "bg-white border border-slate-300"
+                          }`}
+                        />
+                        <input
+                          type="time"
+                          value={editTaskDueTime}
+                          onChange={(e) => setEditTaskDueTime(e.target.value)}
+                          className={`sm:col-span-2 rounded-lg px-2 py-1.5 text-xs font-mono ${
+                            isDark ? "bg-[#161B22] border border-[#30363D]" : "bg-white border border-slate-300"
+                          }`}
+                        />
+                      </div>
+                      <div className="flex justify-end">
+                        <button
+                          type="submit"
+                          className={`text-xs font-bold px-3.5 py-1.5 rounded-lg cursor-pointer ${accentBtnClass}`}
+                        >
+                          บันทึกการแก้ไข
+                        </button>
+                      </div>
+                    </form>
+                  )}
+
+                  <div className="space-y-2 max-h-80 overflow-y-auto pr-1">
+                    {upcomingTasks.length === 0 ? (
+                      <div className={`text-sm text-center py-6 rounded-xl border border-dashed ${innerSurfaceClass} ${mutedTextClass}`}>
+                        ไม่มีรายการงานในหมวดที่เลือก
+                      </div>
+                    ) : (
+                      upcomingTasks.map((task) => {
+                        const meta = getDueMeta(task.dueDate, task.dueTime, task.completed, currentDateObj, todayKey, isDark);
+                        return (
+                          <div
+                            key={task.id}
+                            className={`rounded-xl px-3.5 py-2.5 flex flex-col sm:flex-row sm:items-center justify-between gap-2 transition ${
+                              task.completed ? `${innerSurfaceClass} opacity-65` : innerSurfaceClass
+                            }`}
+                          >
+                            <div className="flex items-start gap-3 min-w-0 flex-1">
+                              <input
+                                type="checkbox"
+                                checked={task.completed}
+                                onChange={() => toggleTask(task.id)}
+                                aria-label={`Mark ${task.title} as complete`}
+                                className="w-4 h-4 accent-[#0284C7] cursor-pointer mt-1 shrink-0"
+                              />
+                              <button
+                                type="button"
+                                onClick={() => openEditTaskModal(task)}
+                                className="text-left min-w-0 flex-1 cursor-pointer group"
                               >
-                                {task.title}
-                              </p>
-                              <div className="flex flex-wrap items-center gap-1.5 mt-1">
-                                <span
-                                  className={`text-[11px] font-mono font-bold px-2 py-0.5 rounded border ${
-                                    isDark
-                                      ? "text-indigo-300 bg-indigo-950/70 border-indigo-800/70"
-                                      : "text-[#0284C7] bg-sky-50 border-sky-200"
+                                <p
+                                  className={`text-sm font-semibold truncate transition ${
+                                    task.completed ? `line-through ${mutedTextClass}` : ""
                                   }`}
                                 >
-                                  {codeLabelMap[task.course] || task.course}
-                                </span>
-                                <span className={`text-[11px] font-mono font-bold border px-2 py-0.5 rounded ${meta.badgeClass}`}>
-                                  {meta.countdown} • {meta.label}
-                                </span>
-                              </div>
+                                  {task.title}
+                                </p>
+                                <div className="flex flex-wrap items-center gap-1.5 mt-1">
+                                  <span
+                                    className={`text-[11px] font-mono font-bold px-2 py-0.5 rounded border ${
+                                      isDark
+                                        ? "text-indigo-300 bg-indigo-950/70 border-indigo-800/70"
+                                        : "text-[#0284C7] bg-sky-50 border-sky-200"
+                                    }`}
+                                  >
+                                    {codeLabelMap[task.course] || task.course}
+                                  </span>
+                                  <span className={`text-[11px] font-mono font-bold border px-2 py-0.5 rounded ${meta.badgeClass}`}>
+                                    {meta.countdown} • {meta.label}
+                                  </span>
+                                </div>
+                              </button>
+                            </div>
+
+                            <div className="flex items-center gap-1.5 self-end sm:self-center shrink-0">
+                              <input
+                                type="date"
+                                value={task.dueDate || ""}
+                                onChange={(e) => updateTaskDueDate(task.id, e.target.value)}
+                                aria-label="เปลี่ยนวันกำหนดส่ง"
+                                className={`rounded-lg px-2 py-1 text-[11px] font-mono ${
+                                  isDark ? "bg-[#161B22] border border-[#30363D] text-[#8B949E]" : "bg-white border border-slate-200 text-slate-600"
+                                }`}
+                              />
+                              <button
+                                type="button"
+                                onClick={() => openEditTaskModal(task)}
+                                className={`text-xs px-2 py-1 rounded-lg transition cursor-pointer ${mutedTextClass}`}
+                              >
+                                แก้
+                              </button>
+                              <button
+                                type="button"
+                                onClick={() => deleteTask(task.id)}
+                                className="text-xs text-slate-400 hover:text-rose-500 px-2 py-1 rounded-lg transition cursor-pointer"
+                              >
+                                ลบ
+                              </button>
+                            </div>
+                          </div>
+                        );
+                      })
+                    )}
+                  </div>
+                </div>
+              </section>
+
+              <section className="grid grid-cols-1 lg:grid-cols-12 gap-6">
+                <div className={`lg:col-span-7 rounded-2xl p-5 sm:p-6 space-y-4 ${cardClass}`}>
+                  <div className="flex flex-wrap items-center justify-between gap-2">
+                    <div>
+                      <h2 className="text-lg font-bold">Weekly Overview</h2>
+                      <p className={`text-xs font-mono ${mutedTextClass}`}>{weeklyComparison.rangeLabel}</p>
+                    </div>
+
+                    <div className="flex flex-wrap items-center gap-1.5">
+                      {(
+                        [
+                          { id: "focus", label: "Focus (นาที)" },
+                          { id: "tasks", label: "งานเสร็จ" },
+                          { id: "classes", label: "ชั่วโมงเรียน" },
+                        ] as const
+                      ).map((m) => (
+                        <button
+                          key={m.id}
+                          type="button"
+                          onClick={() => setWeeklyMetric(m.id)}
+                          className={`text-xs font-semibold px-2.5 py-1 rounded-lg border transition cursor-pointer ${
+                            weeklyMetric === m.id ? `${pillActiveClass} border-transparent` : `${innerSurfaceClass} ${mutedTextClass}`
+                          }`}
+                        >
+                          {m.label}
+                        </button>
+                      ))}
+                    </div>
+                  </div>
+
+                  <div className={`flex flex-wrap items-center justify-between gap-2 rounded-xl px-3.5 py-2 text-xs ${innerSurfaceClass}`}>
+                    <div className="flex flex-wrap items-center gap-3 font-mono">
+                      <span className="font-bold">สัปดาห์นี้: {weeklyComparison.currentSum}</span>
+                      <span className={mutedTextClass}>สัปดาห์ก่อน: {weeklyComparison.prevSum}</span>
+                      <span className={weeklyComparison.diffVal >= 0 ? "text-emerald-500 font-bold" : "text-rose-500 font-bold"}>
+                        {weeklyComparison.diffVal >= 0 ? `+${weeklyComparison.diffVal}` : weeklyComparison.diffVal}
+                      </span>
+                    </div>
+                    <div className="flex items-center gap-1">
+                      <button
+                        type="button"
+                        onClick={() => setWeekOffset((w) => w + 1)}
+                        className={`px-2 py-0.5 rounded border text-xs cursor-pointer ${
+                          isDark ? "bg-[#161B22] border-[#30363D] text-[#8B949E]" : "bg-white border-slate-200 text-slate-600"
+                        }`}
+                      >
+                        ← สัปดาห์ก่อน
+                      </button>
+                      <button
+                        type="button"
+                        disabled={weekOffset === 0}
+                        onClick={() => setWeekOffset((w) => Math.max(0, w - 1))}
+                        className={`px-2 py-0.5 rounded border text-xs disabled:opacity-40 cursor-pointer ${
+                          isDark ? "bg-[#161B22] border-[#30363D] text-[#8B949E]" : "bg-white border-slate-200 text-slate-600"
+                        }`}
+                      >
+                        ถัดไป →
+                      </button>
+                    </div>
+                  </div>
+
+                  <div className={`grid grid-cols-7 gap-2 pt-2 items-end h-40 rounded-xl p-3 ${innerSurfaceClass}`}>
+                    {weeklyComparison.currentSeries.map((row, idx) => {
+                      const prevRow = weeklyComparison.prevSeries[idx];
+                      const curVal =
+                        weeklyMetric === "focus" ? row.focusMins : weeklyMetric === "tasks" ? row.completedTasks : row.classHours;
+                      const prevVal =
+                        weeklyMetric === "focus"
+                          ? prevRow.focusMins
+                          : weeklyMetric === "tasks"
+                          ? prevRow.completedTasks
+                          : prevRow.classHours;
+                      const curHeightPct = Math.max(8, Math.round((curVal / weeklyComparison.maxBarVal) * 100));
+                      const prevHeightPct = Math.max(6, Math.round((prevVal / weeklyComparison.maxBarVal) * 100));
+
+                      return (
+                        <div
+                          key={row.dayLabel}
+                          title={`${row.dayLabel} (${row.dateKey}) • ปัจจุบัน: ${curVal} • สัปดาห์ก่อน: ${prevVal}`}
+                          className="flex flex-col items-center h-full justify-end gap-1 group"
+                        >
+                          <span className={`text-[10px] font-mono tabular-nums ${mutedTextClass}`}>{curVal}</span>
+                          <div className="w-full flex items-end justify-center gap-1 h-20">
+                            <div
+                              className={`w-2 rounded-t transition-all duration-300 ${isDark ? "bg-[#30363D]" : "bg-slate-300"}`}
+                              style={{ height: `${prevHeightPct}%` }}
+                            />
+                            <div
+                              className={`w-2.5 rounded-t transition-all duration-300 ${
+                                isDark ? "bg-indigo-500 group-hover:bg-sky-400" : "bg-[#0284C7] group-hover:bg-[#0369A1]"
+                              }`}
+                              style={{ height: `${curHeightPct}%` }}
+                            />
+                          </div>
+                          <span className={`text-[11px] font-mono font-bold ${mutedTextClass}`}>{row.dayLabel}</span>
+                        </div>
+                      );
+                    })}
+                  </div>
+                </div>
+
+                <div className={`lg:col-span-5 rounded-2xl p-5 sm:p-6 space-y-4 flex flex-col justify-between ${cardClass}`}>
+                  <div className="flex items-center justify-between">
+                    <div>
+                      <h2 className="text-lg font-bold">Study Heatmap</h2>
+                      <p className={`text-xs ${mutedTextClass}`}>12 สัปดาห์ย้อนหลัง</p>
+                    </div>
+                    <span className="text-xs font-mono font-bold text-emerald-500">
+                      Streak {streakStats.currentStreak}d
+                    </span>
+                  </div>
+
+                  <div className={`rounded-xl p-3.5 space-y-3 ${innerSurfaceClass}`}>
+                    <div
+                      className="grid gap-1.5"
+                      style={{ gridTemplateColumns: "repeat(12, minmax(0, 1fr))" }}
+                    >
+                      {heatmapDays.map((d) => {
+                        const levelClass =
+                          d.count <= 0
+                            ? isDark
+                              ? "bg-[#161B22] border-[#30363D]/60"
+                              : "bg-slate-200/80 border-slate-300/70"
+                            : d.count === 1
+                            ? isDark
+                              ? "bg-indigo-950 border-indigo-700"
+                              : "bg-sky-200 border-sky-300"
+                            : d.count <= 3
+                            ? isDark
+                              ? "bg-indigo-600 border-indigo-400"
+                              : "bg-[#0284C7] border-[#0369A1]"
+                            : "bg-emerald-500 border-emerald-400";
+
+                        return (
+                          <button
+                            key={d.dateKey}
+                            type="button"
+                            onMouseEnter={() => setHoveredHeatDay(d)}
+                            onFocus={() => setHoveredHeatDay(d)}
+                            onClick={() => setHoveredHeatDay(d)}
+                            aria-label={`${d.dateKey}: ${d.count} activities`}
+                            className={`h-4 w-full rounded-[4px] border transition hover:scale-105 cursor-pointer ${levelClass}`}
+                          />
+                        );
+                      })}
+                    </div>
+
+                    <div className={`flex items-center justify-between text-[11px] font-mono ${mutedTextClass}`}>
+                      <span className="truncate">
+                        {hoveredHeatDay
+                          ? `${hoveredHeatDay.dateKey}: ${hoveredHeatDay.count} กิจกรรม`
+                          : "Hover ช่องเพื่อดูรายละเอียดวัน"}
+                      </span>
+                      <div className="flex items-center gap-1 shrink-0">
+                        <span>Less</span>
+                        <span className={`w-2.5 h-2.5 rounded-[2px] border ${isDark ? "bg-[#161B22] border-[#30363D]" : "bg-slate-200 border-slate-300"}`} />
+                        <span className={`w-2.5 h-2.5 rounded-[2px] border ${isDark ? "bg-indigo-950 border-indigo-700" : "bg-sky-200 border-sky-300"}`} />
+                        <span className={`w-2.5 h-2.5 rounded-[2px] border ${isDark ? "bg-indigo-600 border-indigo-400" : "bg-[#0284C7] border-[#0369A1]"}`} />
+                        <span className="w-2.5 h-2.5 rounded-[2px] bg-emerald-500 border border-emerald-400" />
+                        <span>More</span>
+                      </div>
+                    </div>
+                  </div>
+                </div>
+              </section>
+
+              <section className="grid grid-cols-1 lg:grid-cols-12 gap-6">
+                <div className="lg:col-span-6 space-y-6">
+                  <div className={`rounded-2xl p-5 sm:p-6 space-y-3.5 ${cardClass}`}>
+                    <h2 className="text-lg font-bold">Smart Suggestions</h2>
+                    {smartSuggestions.length === 0 ? (
+                      <p className={`text-xs rounded-xl p-3.5 ${innerSurfaceClass} ${mutedTextClass}`}>
+                        ยอดเยี่ยม — ไม่มีงานค้างเร่งด่วนหรือคาบเรียนใกล้ตัวในขณะนี้
+                      </p>
+                    ) : (
+                      <div className="space-y-2.5">
+                        {smartSuggestions.map((sug) => (
+                          <div key={sug.id} className={`rounded-xl p-3.5 flex items-center justify-between gap-3 ${innerSurfaceClass}`}>
+                            <div className="flex items-start gap-2.5 min-w-0">
+                              <span
+                                className={`text-[10px] font-mono font-bold px-2 py-0.5 rounded border shrink-0 mt-0.5 ${
+                                  isDark
+                                    ? "bg-indigo-950 text-indigo-300 border-indigo-800"
+                                    : "bg-sky-50 text-[#0284C7] border-sky-200"
+                                }`}
+                              >
+                                {sug.badge}
+                              </span>
+                              <p className="text-xs sm:text-sm leading-relaxed">{sug.text}</p>
+                            </div>
+                            {sug.onAction && sug.actionLabel && (
+                              <button
+                                type="button"
+                                onClick={sug.onAction}
+                                className={`text-xs font-bold px-2.5 py-1 rounded-lg transition shrink-0 cursor-pointer ${accentBtnClass}`}
+                              >
+                                {sug.actionLabel}
+                              </button>
+                            )}
+                          </div>
+                        ))}
+                      </div>
+                    )}
+                  </div>
+
+                  <div className={`rounded-2xl p-5 sm:p-6 space-y-3.5 ${cardClass}`}>
+                    <h2 className="text-lg font-bold">Quick Actions</h2>
+                    <div className="grid grid-cols-2 sm:grid-cols-3 gap-2.5">
+                      <button
+                        type="button"
+                        onClick={handleQuickAddAssignment}
+                        className={`text-xs font-bold py-2.5 px-3 rounded-xl transition cursor-pointer ${accentBtnClass}`}
+                      >
+                        + Add Assignment
+                      </button>
+                      <button
+                        type="button"
+                        onClick={handleQuickStartFocus}
+                        className={`text-xs font-bold py-2.5 px-3 rounded-xl transition cursor-pointer ${innerSurfaceClass} ${accentTextClass}`}
+                      >
+                        ▶ Start Focus
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => handleSwitchTab("studyhub", true)}
+                        className={`text-xs font-bold py-2.5 px-3 rounded-xl transition cursor-pointer ${innerSurfaceClass}`}
+                      >
+                        Flashcards &amp; Code
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => handleSwitchTab("schedule", true)}
+                        className={`text-xs font-bold py-2.5 px-3 rounded-xl transition cursor-pointer ${innerSurfaceClass}`}
+                      >
+                        Exam &amp; Timetable
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => handleSwitchTab("grades", true)}
+                        className={`text-xs font-bold py-2.5 px-3 rounded-xl transition cursor-pointer ${innerSurfaceClass}`}
+                      >
+                        What-if GPAX
+                      </button>
+                      <button
+                        type="button"
+                        onClick={handleQuickAddNote}
+                        className={`text-xs font-bold py-2.5 px-3 rounded-xl transition cursor-pointer ${innerSurfaceClass}`}
+                      >
+                        + Quick Note
+                      </button>
+                    </div>
+                  </div>
+                </div>
+
+                <div className="lg:col-span-6 space-y-6">
+                  <div className={`rounded-2xl p-5 sm:p-6 space-y-4 ${cardClass}`}>
+                    <div className="flex items-center justify-between">
+                      <h2 className="text-lg font-bold">Focus Timer</h2>
+                      <div className={`flex gap-1 p-1 rounded-xl border ${innerSurfaceClass}`}>
+                        {[25, 50].map((mins) => (
+                          <button
+                            key={mins}
+                            type="button"
+                            onClick={() => changeTimerPreset(mins)}
+                            className={`text-xs font-bold px-2.5 py-1 rounded-lg transition cursor-pointer ${
+                              selectedMinutes === mins ? pillActiveClass : `${mutedTextClass}`
+                            }`}
+                          >
+                            {mins}m
+                          </button>
+                        ))}
+                      </div>
+                    </div>
+
+                    <div className={`rounded-xl py-4 px-4 text-center ${innerSurfaceClass}`}>
+                      <div className="text-4xl sm:text-5xl font-mono font-extrabold tracking-wider tabular-nums">
+                        {formatTime(secondsLeft)}
+                      </div>
+                      <p className={`text-xs font-semibold mt-1.5 ${accentTextClass}`}>
+                        {isRunning ? "กำลังโฟกัส... จบรอบแล้วอัปเดตสถิติอัตโนมัติ" : "พร้อมเริ่ม Session"}
+                      </p>
+                      <div className={`mt-3 w-full h-1.5 rounded-full overflow-hidden ${isDark ? "bg-[#161B22]" : "bg-slate-200"}`}>
+                        <div
+                          className={`h-full transition-all duration-500 ${isDark ? "bg-indigo-500" : "bg-[#0284C7]"}`}
+                          style={{ width: `${timerProgress}%` }}
+                        />
+                      </div>
+                    </div>
+
+                    <div className="flex gap-2">
+                      <button
+                        type="button"
+                        onClick={() => setIsRunning(!isRunning)}
+                        className={`flex-1 font-semibold py-2 rounded-xl text-xs sm:text-sm transition cursor-pointer ${
+                          isDark ? "bg-indigo-600 hover:bg-indigo-500 text-white" : "bg-[#0284C7] hover:bg-[#0369A1] text-white"
+                        }`}
+                      >
+                        {isRunning ? "หยุดชั่วคราว" : "เริ่มโฟกัส"}
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => changeTimerPreset(selectedMinutes)}
+                        className={`px-4 py-2 font-semibold rounded-xl text-xs sm:text-sm transition cursor-pointer ${innerSurfaceClass} ${mutedTextClass}`}
+                      >
+                        รีเซ็ต
+                      </button>
+                    </div>
+                  </div>
+
+                  <div className={`rounded-2xl p-5 space-y-3.5 ${cardClass}`}>
+                    <div className="flex items-center justify-between gap-2">
+                      <div className="flex items-center gap-2">
+                        <span className="text-xs font-mono font-bold px-2 py-0.5 rounded bg-[#0F172A] text-[#38BDF8]">
+                          AUDIO
+                        </span>
+                        <h3 className="text-base font-bold">Study Beats Player</h3>
+                      </div>
+
+                      <div className={`flex gap-1 p-1 rounded-xl border ${innerSurfaceClass}`}>
+                        <button
+                          type="button"
+                          onClick={() => setMusicMode("ambient")}
+                          className={`text-[11px] font-bold px-2.5 py-1 rounded-lg transition cursor-pointer ${
+                            musicMode === "ambient" ? pillActiveClass : mutedTextClass
+                          }`}
+                        >
+                          Synth Beats
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => {
+                            setIsPlayingMusic(false);
+                            setMusicMode("youtube");
+                          }}
+                          className={`text-[11px] font-bold px-2.5 py-1 rounded-lg transition cursor-pointer ${
+                            musicMode === "youtube" ? pillActiveClass : mutedTextClass
+                          }`}
+                        >
+                          YouTube
+                        </button>
+                      </div>
+                    </div>
+
+                    {musicMode === "ambient" ? (
+                      <div className="space-y-3">
+                        <div className="bg-[#0F172A] text-white rounded-xl p-3 border border-slate-800 flex items-center justify-between gap-3">
+                          <div className="min-w-0">
+                            <span className="text-[10px] font-mono font-bold px-1.5 py-0.5 rounded bg-slate-800 text-[#38BDF8]">
+                              {activeTrack.bpmLabel}
+                            </span>
+                            <p className="text-sm font-bold text-white truncate mt-1">{activeTrack.title}</p>
+                            <p className="text-[11px] text-slate-300 truncate">{activeTrack.subtitle}</p>
+                          </div>
+                          <div className="flex items-end gap-1 h-6 shrink-0">
+                            {[1, 2, 3, 4].map((bar) => (
+                              <span
+                                key={bar}
+                                className={`w-1 rounded-full bg-[#38BDF8] origin-bottom ${
+                                  isPlayingMusic ? `h-6 eq-bar-${bar}` : "h-2 opacity-35"
+                                }`}
+                              />
+                            ))}
+                          </div>
+                        </div>
+
+                        <div className="flex items-center justify-between gap-2">
+                          <div className="flex items-center gap-1.5">
+                            <button
+                              type="button"
+                              onClick={() => setTrackIndex((i) => (i - 1 + AMBIENT_TRACKS.length) % AMBIENT_TRACKS.length)}
+                              className={`px-2.5 py-1.5 rounded-lg text-xs font-bold cursor-pointer ${innerSurfaceClass}`}
+                            >
+                              ⏮
+                            </button>
+                            <button
+                              type="button"
+                              onClick={() => setIsPlayingMusic((p) => !p)}
+                              className={`px-3.5 py-1.5 rounded-lg text-xs font-bold cursor-pointer ${
+                                isDark ? "bg-indigo-600 hover:bg-indigo-500 text-white" : "bg-[#0284C7] hover:bg-[#0369A1] text-white"
+                              }`}
+                            >
+                              {isPlayingMusic ? "⏸ หยุด" : "▶ เล่น"}
+                            </button>
+                            <button
+                              type="button"
+                              onClick={() => setTrackIndex((i) => (i + 1) % AMBIENT_TRACKS.length)}
+                              className={`px-2.5 py-1.5 rounded-lg text-xs font-bold cursor-pointer ${innerSurfaceClass}`}
+                            >
+                              ⏭
                             </button>
                           </div>
 
-                          <div className="flex items-center gap-1.5 self-end sm:self-center shrink-0">
+                          <div className="flex items-center gap-1.5">
+                            <span className={`text-[11px] font-mono ${mutedTextClass}`}>VOL</span>
                             <input
-                              type="date"
-                              value={task.dueDate || ""}
-                              onChange={(e) => updateTaskDueDate(task.id, e.target.value)}
-                              aria-label="เปลี่ยนวันกำหนดส่ง"
-                              className={`rounded-lg px-2 py-1 text-[11px] font-mono ${
-                                isDark ? "bg-[#161B22] border border-[#30363D] text-[#8B949E]" : "bg-white border border-slate-200 text-slate-600"
+                              type="range"
+                              min={0}
+                              max={1}
+                              step={0.05}
+                              value={musicVolume}
+                              onChange={(e) => setMusicVolume(Number(e.target.value))}
+                              className="w-20 accent-[#0284C7] cursor-pointer"
+                            />
+                          </div>
+                        </div>
+                      </div>
+                    ) : (
+                      <div className="space-y-2.5">
+                        <div className="flex gap-2">
+                          <input
+                            type="text"
+                            placeholder="วางลิงก์เพลงหรือไลฟ์ YouTube..."
+                            value={ytInput}
+                            onChange={(e) => setYtInput(e.target.value)}
+                            className={`flex-1 rounded-xl px-3 py-1.5 text-xs focus:outline-none ${innerSurfaceClass}`}
+                          />
+                          <button
+                            type="button"
+                            onClick={() => setShowYtEmbed((v) => !v)}
+                            className={`px-3 py-1.5 rounded-xl text-xs font-bold cursor-pointer shrink-0 ${accentBtnClass}`}
+                          >
+                            {showYtEmbed ? "ซ่อน" : "เปิดเล่น"}
+                          </button>
+                        </div>
+                        {showYtEmbed &&
+                          (ytEmbedUrl ? (
+                            <div className="rounded-xl overflow-hidden border border-slate-300 aspect-video bg-black">
+                              <iframe
+                                src={ytEmbedUrl}
+                                title="SmartStudy YouTube Player"
+                                className="w-full h-full"
+                                allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"
+                                allowFullScreen
+                              />
+                            </div>
+                          ) : (
+                            <p className="text-xs text-rose-600 bg-rose-50 border border-rose-200 rounded-xl px-3 py-2">
+                              ลิงก์ YouTube ไม่ถูกต้อง
+                            </p>
+                          ))}
+                      </div>
+                    )}
+                  </div>
+
+                  <div className={`rounded-2xl p-5 space-y-3 ${cardClass}`}>
+                    <div className="flex items-center justify-between">
+                      <h3 className="text-base font-bold">Quick Notes</h3>
+                      <div className="flex items-center gap-2">
+                        <button
+                          type="button"
+                          onClick={() => setTipIndex((i) => (i + 1) % DEV_TIPS.length)}
+                          className={`text-xs hover:underline cursor-pointer ${mutedTextClass}`}
+                        >
+                          สุ่มทิป ↻
+                        </button>
+                        <button
+                          type="button"
+                          onClick={handleCopyNote}
+                          className={`text-xs font-semibold px-2.5 py-1 rounded-lg border cursor-pointer ${
+                            isDark
+                              ? "text-indigo-300 bg-indigo-950/60 border-indigo-800"
+                              : "text-[#0284C7] bg-sky-50 border-sky-200"
+                          }`}
+                        >
+                          {copiedNote ? "ก๊อปแล้ว ✓" : "ก๊อป"}
+                        </button>
+                      </div>
+                    </div>
+                    <textarea
+                      ref={noteTextareaRef}
+                      rows={4}
+                      value={quickNote}
+                      onChange={(e) => setQuickNote(e.target.value)}
+                      className={`w-full rounded-xl p-3 text-sm leading-relaxed focus:outline-none ${innerSurfaceClass}`}
+                    />
+                    <p className={`text-xs rounded-xl px-3 py-2 ${innerSurfaceClass} ${mutedTextClass}`}>
+                      <span className={`font-mono font-bold ${accentTextClass}`}>&gt; </span>
+                      {DEV_TIPS[tipIndex]}
+                    </p>
+                  </div>
+                </div>
+              </section>
+            </div>
+          )}
+
+          {/* ================= TIMETABLE & EXAM COUNTDOWN TAB ================= */}
+          {activeTab === "schedule" && (
+            <div key="schedule" className="space-y-6 animate-tab-panel">
+              {/* Timetable */}
+              <div className={`rounded-2xl p-6 space-y-5 ${cardClass}`}>
+                <div className="flex flex-wrap items-center justify-between gap-3">
+                  <h2 className="text-lg font-bold">Timetable</h2>
+                  <div className={`flex flex-wrap gap-1 p-1 rounded-xl border ${innerSurfaceClass}`}>
+                    {(["ALL", ...DAYS_LIST] as const).map((day) => (
+                      <button
+                        key={day}
+                        type="button"
+                        onClick={() => setSelectedDay(day)}
+                        className={`text-xs font-bold px-2.5 py-1 rounded-lg transition cursor-pointer ${
+                          selectedDay === day ? pillActiveClass : mutedTextClass
+                        }`}
+                      >
+                        {day}
+                      </button>
+                    ))}
+                  </div>
+                </div>
+
+                <form onSubmit={handleSaveSchedule} className={`rounded-2xl p-4 space-y-3 ${innerSurfaceClass}`}>
+                  <div className="flex items-center justify-between">
+                    <span className={`text-xs font-bold ${accentTextClass}`}>
+                      {editingScheduleId ? "แก้ไขคาบเรียน" : "+ เพิ่มคาบเรียน"}
+                    </span>
+                    {editingScheduleId && (
+                      <button type="button" onClick={resetScheduleForm} className={`text-xs font-semibold cursor-pointer ${mutedTextClass}`}>
+                        ยกเลิก
+                      </button>
+                    )}
+                  </div>
+
+                  <div className="grid grid-cols-1 sm:grid-cols-12 gap-2.5">
+                    <select
+                      value={schedDay}
+                      onChange={(e) => setSchedDay(e.target.value as ScheduleItem["day"])}
+                      className={`sm:col-span-2 rounded-xl px-3 py-2 text-sm font-bold ${
+                        isDark ? "bg-[#161B22] border border-[#30363D]" : "bg-white border border-slate-300"
+                      }`}
+                    >
+                      {DAYS_LIST.map((d) => (
+                        <option key={d} value={d}>
+                          {d}
+                        </option>
+                      ))}
+                    </select>
+                    <input
+                      type="text"
+                      placeholder="09:00 - 11:00"
+                      value={schedTime}
+                      onChange={(e) => setSchedTime(e.target.value)}
+                      className={`sm:col-span-2 rounded-xl px-3 py-2 text-sm ${
+                        isDark ? "bg-[#161B22] border border-[#30363D]" : "bg-white border border-slate-300"
+                      }`}
+                    />
+                    <input
+                      type="text"
+                      list="course-codes-list"
+                      placeholder="รหัสวิชา"
+                      value={schedCode}
+                      onChange={(e) => handleSelectCourseForSchedule(e.target.value)}
+                      className={`sm:col-span-2 rounded-xl px-3 py-2 text-sm font-mono ${
+                        isDark ? "bg-[#161B22] border border-[#30363D]" : "bg-white border border-slate-300"
+                      }`}
+                    />
+                    <datalist id="course-codes-list">
+                      {courses.map((c) => (
+                        <option key={c.id} value={c.code}>
+                          {c.name}
+                        </option>
+                      ))}
+                    </datalist>
+                    <input
+                      type="text"
+                      placeholder="ชื่อวิชา"
+                      value={schedTitle}
+                      onChange={(e) => setSchedTitle(e.target.value)}
+                      className={`sm:col-span-3 rounded-xl px-3 py-2 text-sm ${
+                        isDark ? "bg-[#161B22] border border-[#30363D]" : "bg-white border border-slate-300"
+                      }`}
+                    />
+                    <input
+                      type="text"
+                      placeholder="ห้อง"
+                      value={schedRoom}
+                      onChange={(e) => setSchedRoom(e.target.value)}
+                      className={`sm:col-span-1 rounded-xl px-2.5 py-2 text-sm ${
+                        isDark ? "bg-[#161B22] border border-[#30363D]" : "bg-white border border-slate-300"
+                      }`}
+                    />
+                    <select
+                      value={schedTag}
+                      onChange={(e) => setSchedTag(e.target.value as ScheduleItem["tag"])}
+                      className={`sm:col-span-2 rounded-xl px-2.5 py-2 text-sm font-semibold ${accentTextClass} ${
+                        isDark ? "bg-[#161B22] border border-[#30363D]" : "bg-white border border-slate-300"
+                      }`}
+                    >
+                      <option value="Coding">Coding</option>
+                      <option value="Core">Core</option>
+                      <option value="General">General</option>
+                    </select>
+                  </div>
+
+                  <div className="flex justify-end">
+                    <button
+                      type="submit"
+                      className={`font-semibold text-xs sm:text-sm px-5 py-2 rounded-xl transition cursor-pointer ${accentBtnClass}`}
+                    >
+                      {editingScheduleId ? "บันทึก" : "+ เพิ่ม"}
+                    </button>
+                  </div>
+                </form>
+
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-3.5">
+                  {filteredSchedule.map((item) => (
+                    <div key={item.id} className={`rounded-xl p-4 flex items-start justify-between gap-3 transition ${innerSurfaceClass}`}>
+                      <div className="space-y-1">
+                        <div className="flex flex-wrap items-center gap-2">
+                          <span className="text-xs font-mono font-bold bg-[#0F172A] text-white px-2 py-0.5 rounded">{item.day}</span>
+                          <span className={`text-xs font-mono font-semibold ${accentTextClass}`}>{item.time}</span>
+                          <span className="text-xs font-mono font-bold px-2 py-0.5 rounded border border-slate-300/60">
+                            {item.code} ({getSubjectAbbr(item.title)})
+                          </span>
+                          {item.room && <span className={`text-[11px] ${mutedTextClass}`}>{item.room}</span>}
+                        </div>
+                        <h3 className="text-sm font-bold">{item.title}</h3>
+                      </div>
+
+                      <div className="flex flex-col items-end gap-2 shrink-0">
+                        <span
+                          className={`text-[11px] font-bold px-2.5 py-0.5 rounded-full border ${
+                            isDark
+                              ? "bg-indigo-950/70 text-indigo-300 border-indigo-800"
+                              : "bg-sky-50 text-[#0284C7] border-sky-200"
+                          }`}
+                        >
+                          {item.tag}
+                        </span>
+                        <div className="flex items-center gap-1">
+                          <button
+                            type="button"
+                            onClick={() => startEditSchedule(item)}
+                            className={`text-xs font-medium px-2 py-1 rounded-lg cursor-pointer ${mutedTextClass}`}
+                          >
+                            แก้ไข
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() => handleDeleteSchedule(item.id)}
+                            className="text-xs font-medium text-slate-400 hover:text-rose-500 px-2 py-1 rounded-lg cursor-pointer"
+                          >
+                            ลบ
+                          </button>
+                        </div>
+                      </div>
+                    </div>
+                  ))}
+                </div>
+              </div>
+
+              {/* Feature 1 (New): Exam Countdown & Topic Checklist */}
+              <div className={`rounded-2xl p-6 space-y-5 ${cardClass}`}>
+                <div className="flex flex-wrap items-center justify-between gap-3">
+                  <div>
+                    <h2 className="text-lg font-bold">Exam Countdown &amp; Topic Checklist</h2>
+                    <p className={`text-xs ${mutedTextClass}`}>
+                      นับถอยหลังวันสอบ พร้อมเช็กลิสต์หัวข้อบทเรียนที่อ่านทบทวนแล้ว
+                    </p>
+                  </div>
+                </div>
+
+                <form onSubmit={handleAddExam} className={`rounded-2xl p-4 space-y-3 ${innerSurfaceClass}`}>
+                  <div className={`text-xs font-bold ${accentTextClass}`}>+ เพิ่มกำหนดสอบ</div>
+                  <div className="grid grid-cols-1 sm:grid-cols-12 gap-2.5">
+                    <select
+                      value={examCourseCode}
+                      onChange={(e) => setExamCourseCode(e.target.value)}
+                      className={`sm:col-span-3 rounded-xl px-3 py-2 text-xs sm:text-sm font-mono font-bold ${
+                        isDark ? "bg-[#161B22] border border-[#30363D]" : "bg-white border border-slate-300"
+                      }`}
+                    >
+                      {courseOptions.map((opt) => (
+                        <option key={opt.code} value={opt.code}>
+                          {opt.shortLabel}
+                        </option>
+                      ))}
+                    </select>
+
+                    <select
+                      value={examType}
+                      onChange={(e) => setExamType(e.target.value as ExamItem["examType"])}
+                      className={`sm:col-span-2 rounded-xl px-3 py-2 text-xs sm:text-sm font-bold ${
+                        isDark ? "bg-[#161B22] border border-[#30363D]" : "bg-white border border-slate-300"
+                      }`}
+                    >
+                      <option value="Midterm">Midterm</option>
+                      <option value="Final">Final</option>
+                      <option value="Quiz">Quiz</option>
+                    </select>
+
+                    <input
+                      type="date"
+                      value={examDate}
+                      onChange={(e) => setExamDate(e.target.value)}
+                      className={`sm:col-span-2 rounded-xl px-3 py-2 text-xs font-mono ${
+                        isDark ? "bg-[#161B22] border border-[#30363D]" : "bg-white border border-slate-300"
+                      }`}
+                    />
+
+                    <input
+                      type="text"
+                      placeholder="เวลา เช่น 09:00 - 12:00"
+                      value={examTime}
+                      onChange={(e) => setExamTime(e.target.value)}
+                      className={`sm:col-span-2 rounded-xl px-3 py-2 text-xs ${
+                        isDark ? "bg-[#161B22] border border-[#30363D]" : "bg-white border border-slate-300"
+                      }`}
+                    />
+
+                    <input
+                      type="text"
+                      placeholder="ห้องสอบ / เลขที่นั่ง"
+                      value={examRoom}
+                      onChange={(e) => setExamRoom(e.target.value)}
+                      className={`sm:col-span-2 rounded-xl px-3 py-2 text-xs ${
+                        isDark ? "bg-[#161B22] border border-[#30363D]" : "bg-white border border-slate-300"
+                      }`}
+                    />
+
+                    <button
+                      type="submit"
+                      className={`sm:col-span-1 font-semibold text-xs px-3 py-2 rounded-xl transition cursor-pointer ${accentBtnClass}`}
+                    >
+                      + เพิ่ม
+                    </button>
+                  </div>
+                </form>
+
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                  {exams.length === 0 ? (
+                    <p className={`md:col-span-2 text-xs text-center py-6 rounded-xl border border-dashed ${innerSurfaceClass} ${mutedTextClass}`}>
+                      ยังไม่มีรายการสอบ — เพิ่มตารางสอบด้านบนได้เลย
+                    </p>
+                  ) : (
+                    exams.map((ex) => {
+                      const daysLeft = getDaysDiffFromToday(ex.date, todayKey);
+                      const doneCount = ex.topics.filter((t) => t.done).length;
+                      const progressPct = ex.topics.length === 0 ? 0 : Math.round((doneCount / ex.topics.length) * 100);
+
+                      return (
+                        <div key={ex.id} className={`rounded-xl p-4 space-y-3 ${innerSurfaceClass}`}>
+                          <div className="flex items-start justify-between gap-2">
+                            <div>
+                              <div className="flex flex-wrap items-center gap-2">
+                                <span className={`text-xs font-mono font-bold ${accentTextClass}`}>{ex.courseCode}</span>
+                                <span className="text-[11px] font-bold px-2 py-0.5 rounded bg-[#0F172A] text-[#38BDF8]">
+                                  {ex.examType}
+                                </span>
+                                <span
+                                  className={`text-[11px] font-mono font-bold px-2 py-0.5 rounded ${
+                                    daysLeft < 0
+                                      ? "bg-slate-200 text-slate-600"
+                                      : daysLeft <= 3
+                                      ? "bg-rose-500/15 text-rose-500"
+                                      : "bg-amber-500/15 text-amber-500"
+                                  }`}
+                                >
+                                  {daysLeft < 0 ? "สอบผ่านไปแล้ว" : daysLeft === 0 ? "สอบวันนี้!" : `อีก ${daysLeft} วัน`}
+                                </span>
+                              </div>
+                              <h3 className="text-sm font-bold mt-1">{ex.courseName}</h3>
+                              <p className={`text-xs font-mono mt-0.5 ${mutedTextClass}`}>
+                                {ex.date} • {ex.time} • {ex.room}
+                              </p>
+                            </div>
+
+                            <button
+                              type="button"
+                              onClick={() => handleDeleteExam(ex.id)}
+                              className="text-xs text-slate-400 hover:text-rose-500 px-2 py-1 rounded cursor-pointer"
+                            >
+                              ลบ
+                            </button>
+                          </div>
+
+                          <div className="space-y-1">
+                            <div className="flex justify-between text-[11px] font-mono">
+                              <span className={mutedTextClass}>ความคืบหน้าหัวข้อสอบ</span>
+                              <span className="font-bold">
+                                {doneCount}/{ex.topics.length} ({progressPct}%)
+                              </span>
+                            </div>
+                            <div className={`w-full h-1.5 rounded-full overflow-hidden ${isDark ? "bg-[#161B22]" : "bg-slate-200"}`}>
+                              <div
+                                className="h-full bg-emerald-500 transition-all duration-300"
+                                style={{ width: `${progressPct}%` }}
+                              />
+                            </div>
+                          </div>
+
+                          <div className="space-y-1.5">
+                            {ex.topics.map((tp) => (
+                              <div key={tp.id} className="flex items-center justify-between gap-2 text-xs">
+                                <label className="flex items-center gap-2 cursor-pointer min-w-0 flex-1">
+                                  <input
+                                    type="checkbox"
+                                    checked={tp.done}
+                                    onChange={() => handleToggleExamTopic(ex.id, tp.id)}
+                                    className="accent-emerald-500 cursor-pointer"
+                                  />
+                                  <span className={`truncate ${tp.done ? `line-through ${mutedTextClass}` : ""}`}>
+                                    {tp.title}
+                                  </span>
+                                </label>
+                                <button
+                                  type="button"
+                                  onClick={() => handleDeleteExamTopic(ex.id, tp.id)}
+                                  className="text-slate-400 hover:text-rose-500 px-1 cursor-pointer"
+                                >
+                                  ×
+                                </button>
+                              </div>
+                            ))}
+                          </div>
+
+                          <div className="flex gap-1.5 pt-1">
+                            <input
+                              type="text"
+                              placeholder="เพิ่มหัวข้อที่ออกสอบ..."
+                              value={newTopicDrafts[ex.id] || ""}
+                              onChange={(e) => setNewTopicDrafts((prev) => ({ ...prev, [ex.id]: e.target.value }))}
+                              onKeyDown={(e) => {
+                                if (e.key === "Enter") {
+                                  e.preventDefault();
+                                  handleAddExamTopic(ex.id);
+                                }
+                              }}
+                              className={`flex-1 rounded-lg px-2.5 py-1 text-xs ${
+                                isDark ? "bg-[#161B22] border border-[#30363D]" : "bg-white border border-slate-300"
                               }`}
                             />
                             <button
                               type="button"
-                              onClick={() => openEditTaskModal(task)}
-                              className={`text-xs px-2 py-1 rounded-lg transition cursor-pointer ${mutedTextClass}`}
+                              onClick={() => handleAddExamTopic(ex.id)}
+                              className={`text-xs font-bold px-3 py-1 rounded-lg cursor-pointer ${accentBtnClass}`}
                             >
-                              แก้
-                            </button>
-                            <button
-                              type="button"
-                              onClick={() => deleteTask(task.id)}
-                              className="text-xs text-slate-400 hover:text-rose-500 px-2 py-1 rounded-lg transition cursor-pointer"
-                            >
-                              ลบ
+                              + หัวข้อ
                             </button>
                           </div>
                         </div>
@@ -2863,1674 +3820,898 @@ export default function PakinDevXWorkspace() {
                   )}
                 </div>
               </div>
-            </section>
+            </div>
+          )}
 
-            <section className="grid grid-cols-1 lg:grid-cols-12 gap-6">
-              <div className={`lg:col-span-7 rounded-2xl p-5 sm:p-6 space-y-4 ${cardClass}`}>
-                <div className="flex flex-wrap items-center justify-between gap-2">
+          {/* ================= GRADES, MULTI-SEMESTER & WHAT-IF GPAX TAB ================= */}
+          {activeTab === "grades" && (
+            <div key="grades" className="space-y-6 animate-tab-panel">
+              {/* Multi-Semester Selector Bar */}
+              <div className={`rounded-2xl p-5 flex flex-wrap items-center justify-between gap-3 ${cardClass}`}>
+                <div className="flex flex-wrap items-center gap-2">
+                  <span className="text-xs font-bold">ภาคการศึกษา:</span>
+                  {semesters.map((sem) => (
+                    <button
+                      key={sem}
+                      type="button"
+                      onClick={() => setSelectedSemester(sem)}
+                      className={`text-xs font-mono font-bold px-3 py-1.5 rounded-xl border transition cursor-pointer ${
+                        selectedSemester === sem ? `${pillActiveClass} border-transparent` : `${innerSurfaceClass} ${mutedTextClass}`
+                      }`}
+                    >
+                      {sem}
+                    </button>
+                  ))}
+                </div>
+
+                <form onSubmit={handleAddSemester} className="flex items-center gap-1.5">
+                  <input
+                    type="text"
+                    placeholder="เพิ่มเทอม เช่น 1/2570"
+                    value={newSemesterName}
+                    onChange={(e) => setNewSemesterName(e.target.value)}
+                    className={`w-36 rounded-xl px-3 py-1.5 text-xs font-mono ${innerSurfaceClass}`}
+                  />
+                  <button
+                    type="submit"
+                    className={`text-xs font-bold px-3 py-1.5 rounded-xl cursor-pointer ${accentBtnClass}`}
+                  >
+                    + เทอม
+                  </button>
+                </form>
+              </div>
+
+              {/* Course List & Term GPA + Cumulative GPAX */}
+              <div className={`rounded-2xl p-6 space-y-5 ${cardClass}`}>
+                <div className="flex flex-wrap items-center justify-between gap-3">
                   <div>
-                    <h2 className="text-lg font-bold">Weekly Overview</h2>
-                    <p className={`text-xs font-mono ${mutedTextClass}`}>{weeklyComparison.rangeLabel}</p>
+                    <h2 className="text-lg font-bold">Grades &amp; GPA ({selectedSemester})</h2>
+                    <p className={`text-xs ${mutedTextClass}`}>จัดการเกรดแยกตามเทอม พร้อมคำนวณ GPAX สะสมรวมทุกเทอม</p>
+                  </div>
+                  <div className="flex items-center gap-2.5">
+                    <div className={`px-4 py-2 rounded-xl text-right ${innerSurfaceClass}`}>
+                      <div className={`text-[11px] font-semibold ${mutedTextClass}`}>GPA เทอม {selectedSemester}</div>
+                      <div className={`text-xl font-extrabold tabular-nums ${accentTextClass}`}>{calculatedGpa}</div>
+                    </div>
+                    <div className={`px-4 py-2 rounded-xl text-right ${innerSurfaceClass}`}>
+                      <div className={`text-[11px] font-semibold ${mutedTextClass}`}>GPAX สะสม ({cumulativeSummary.ca} นก.)</div>
+                      <div className="text-xl font-extrabold tabular-nums text-emerald-500">{calculatedGpax}</div>
+                    </div>
+                  </div>
+                </div>
+
+                <form onSubmit={handleSaveCourse} className={`rounded-2xl p-4 space-y-3 ${innerSurfaceClass}`}>
+                  <div className="flex items-center justify-between">
+                    <span className={`text-xs font-bold ${accentTextClass}`}>
+                      {editingCourseId ? "แก้ไขรายวิชา" : `+ เพิ่มรายวิชาในเทอม ${selectedSemester}`}
+                    </span>
+                    {editingCourseId && (
+                      <button type="button" onClick={resetCourseForm} className={`text-xs font-semibold cursor-pointer ${mutedTextClass}`}>
+                        ยกเลิก
+                      </button>
+                    )}
                   </div>
 
-                  <div className="flex flex-wrap items-center gap-1.5">
-                    {(
-                      [
-                        { id: "focus", label: "Focus (นาที)" },
-                        { id: "tasks", label: "งานเสร็จ" },
-                        { id: "classes", label: "ชั่วโมงเรียน" },
-                      ] as const
-                    ).map((m) => (
-                      <button
-                        key={m.id}
-                        type="button"
-                        onClick={() => setWeeklyMetric(m.id)}
-                        className={`text-xs font-semibold px-2.5 py-1 rounded-lg border transition cursor-pointer ${
-                          weeklyMetric === m.id ? `${pillActiveClass} border-transparent` : `${innerSurfaceClass} ${mutedTextClass}`
-                        }`}
-                      >
-                        {m.label}
-                      </button>
+                  <div className="grid grid-cols-1 sm:grid-cols-12 gap-2.5">
+                    <input
+                      type="text"
+                      placeholder="รหัสวิชา"
+                      value={newCourseCode}
+                      onChange={(e) => setNewCourseCode(e.target.value)}
+                      className={`sm:col-span-2 rounded-xl px-3 py-2 text-sm font-mono ${
+                        isDark ? "bg-[#161B22] border border-[#30363D]" : "bg-white border border-slate-300"
+                      }`}
+                    />
+                    <input
+                      type="text"
+                      placeholder="ชื่อรายวิชา"
+                      value={newCourseName}
+                      onChange={(e) => setNewCourseName(e.target.value)}
+                      className={`sm:col-span-5 rounded-xl px-3 py-2 text-sm ${
+                        isDark ? "bg-[#161B22] border border-[#30363D]" : "bg-white border border-slate-300"
+                      }`}
+                    />
+                    <input
+                      type="number"
+                      min={1}
+                      max={6}
+                      value={newCourseCredits}
+                      onChange={(e) => setNewCourseCredits(Number(e.target.value))}
+                      className={`sm:col-span-2 rounded-xl px-3 py-2 text-sm ${
+                        isDark ? "bg-[#161B22] border border-[#30363D]" : "bg-white border border-slate-300"
+                      }`}
+                    />
+                    <select
+                      value={newCourseGrade}
+                      onChange={(e) => setNewCourseGrade(e.target.value)}
+                      className={`sm:col-span-1 rounded-xl px-2 py-2 text-sm font-bold ${accentTextClass} ${
+                        isDark ? "bg-[#161B22] border border-[#30363D]" : "bg-white border border-slate-300"
+                      }`}
+                    >
+                      {Object.keys(GRADE_POINTS).map((g) => (
+                        <option key={g} value={g}>
+                          {g}
+                        </option>
+                      ))}
+                    </select>
+                    <button
+                      type="submit"
+                      className={`sm:col-span-2 font-semibold text-xs sm:text-sm px-4 py-2 rounded-xl transition cursor-pointer ${accentBtnClass}`}
+                    >
+                      {editingCourseId ? "บันทึก" : "+ เพิ่ม"}
+                    </button>
+                  </div>
+                </form>
+
+                {semesterCourses.length === 0 ? (
+                  <div className={`text-sm text-center py-6 rounded-xl border border-dashed ${innerSurfaceClass} ${mutedTextClass}`}>
+                    ยังไม่มีรายวิชาในเทอม {selectedSemester} — เพิ่มรายวิชาด้านบนได้เลย
+                  </div>
+                ) : (
+                  <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
+                    {semesterCourses.map((course) => (
+                      <div key={course.id} className={`rounded-xl p-4 flex items-center justify-between gap-3 transition ${innerSurfaceClass}`}>
+                        <div>
+                          <div className="flex items-center gap-2">
+                            <span
+                              className={`text-xs font-mono font-bold px-2 py-0.5 rounded border ${
+                                isDark
+                                  ? "text-indigo-300 bg-indigo-950/70 border-indigo-800"
+                                  : "text-[#0284C7] bg-sky-100/80 border-sky-200"
+                              }`}
+                            >
+                              {course.code} ({getSubjectAbbr(course.name)})
+                            </span>
+                            <span className={`text-xs font-semibold ${mutedTextClass}`}>{course.credits} นก.</span>
+                          </div>
+                          <h3 className="text-sm font-bold mt-1.5">{course.name}</h3>
+                        </div>
+                        <div className="flex items-center gap-1.5 shrink-0">
+                          <select
+                            value={course.grade}
+                            onChange={(e) => handleUpdateGrade(course.id, e.target.value)}
+                            className={`rounded-lg px-2.5 py-1.5 text-xs font-extrabold cursor-pointer ${accentTextClass} ${
+                              isDark ? "bg-[#161B22] border border-[#30363D]" : "bg-white border border-slate-300"
+                            }`}
+                          >
+                            {Object.keys(GRADE_POINTS).map((g) => (
+                              <option key={g} value={g}>
+                                {g}
+                              </option>
+                            ))}
+                          </select>
+                          <button
+                            type="button"
+                            onClick={() => startEditCourse(course)}
+                            className={`text-xs font-medium px-2 py-1 rounded-lg cursor-pointer ${mutedTextClass}`}
+                          >
+                            แก้ไข
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() => handleDeleteCourse(course.id)}
+                            className="text-xs text-slate-400 hover:text-rose-500 px-2 py-1 rounded-lg cursor-pointer"
+                          >
+                            ลบ
+                          </button>
+                        </div>
+                      </div>
                     ))}
                   </div>
+                )}
+              </div>
+
+              {/* What-if GPA & Cumulative GPAX */}
+              <div className={`rounded-2xl p-6 space-y-5 ${cardClass}`}>
+                <div className="flex flex-wrap items-center justify-between gap-3">
+                  <div>
+                    <h2 className="text-lg font-bold">What-if GPA &amp; GPAX Simulator ({selectedSemester})</h2>
+                    <p className={`text-xs ${mutedTextClass}`}>
+                      เลือกเกรดสมมติโดยไม่เขียนทับเกรดจริง • คำนวณทั้ง GPA เทอม {selectedSemester} และ GPAX สะสมรวมทุกเทอม
+                    </p>
+                  </div>
+                  <button
+                    type="button"
+                    onClick={handleResetWhatIf}
+                    className={`text-xs font-bold px-3.5 py-1.5 rounded-xl border transition cursor-pointer ${innerSurfaceClass}`}
+                  >
+                    รีเซ็ต
+                  </button>
                 </div>
 
-                <div className={`flex flex-wrap items-center justify-between gap-2 rounded-xl px-3.5 py-2 text-xs ${innerSurfaceClass}`}>
-                  <div className="flex flex-wrap items-center gap-3 font-mono">
-                    <span className="font-bold">สัปดาห์นี้: {weeklyComparison.currentSum}</span>
-                    <span className={mutedTextClass}>สัปดาห์ก่อน: {weeklyComparison.prevSum}</span>
-                    <span className={weeklyComparison.diffVal >= 0 ? "text-emerald-500 font-bold" : "text-rose-500 font-bold"}>
-                      {weeklyComparison.diffVal >= 0 ? `+${weeklyComparison.diffVal}` : weeklyComparison.diffVal}
-                    </span>
+                <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
+                  <div className={`rounded-xl p-4 ${innerSurfaceClass}`}>
+                    <div className={`text-xs font-semibold ${mutedTextClass}`}>GPAX ปัจจุบัน</div>
+                    <div className="text-2xl font-extrabold tabular-nums mt-1">{whatIfSummary.currentGpaxStr}</div>
+                    <div className={`text-[11px] font-mono mt-0.5 ${mutedTextClass}`}>
+                      เทอมนี้: {whatIfSummary.termCurrentGpaStr}
+                    </div>
                   </div>
-                  <div className="flex items-center gap-1">
-                    <button
-                      type="button"
-                      onClick={() => setWeekOffset((w) => w + 1)}
-                      className={`px-2 py-0.5 rounded border text-xs cursor-pointer ${
-                        isDark ? "bg-[#161B22] border-[#30363D] text-[#8B949E]" : "bg-white border-slate-200 text-slate-600"
+
+                  <div className={`rounded-xl p-4 ${innerSurfaceClass}`}>
+                    <div className={`text-xs font-semibold ${mutedTextClass}`}>GPAX ที่คาดการณ์</div>
+                    <div className={`text-2xl font-extrabold tabular-nums mt-1 ${accentTextClass}`}>
+                      {whatIfSummary.projectedGpaxStr}
+                    </div>
+                    <div className={`text-[11px] font-mono mt-0.5 ${mutedTextClass}`}>
+                      เทอมนี้คาดการณ์: {whatIfSummary.termProjectedGpaStr}
+                    </div>
+                  </div>
+
+                  <div className={`rounded-xl p-4 ${innerSurfaceClass}`}>
+                    <div className={`text-xs font-semibold ${mutedTextClass}`}>ส่วนต่าง GPAX (Diff)</div>
+                    <div
+                      className={`text-2xl font-extrabold tabular-nums mt-1 ${
+                        whatIfSummary.isPositiveDiff ? "text-emerald-500" : "text-rose-500"
                       }`}
                     >
-                      ← สัปดาห์ก่อน
-                    </button>
-                    <button
-                      type="button"
-                      disabled={weekOffset === 0}
-                      onClick={() => setWeekOffset((w) => Math.max(0, w - 1))}
-                      className={`px-2 py-0.5 rounded border text-xs disabled:opacity-40 cursor-pointer ${
-                        isDark ? "bg-[#161B22] border-[#30363D] text-[#8B949E]" : "bg-white border-slate-200 text-slate-600"
+                      {whatIfSummary.diffGpaxStr}
+                    </div>
+                  </div>
+
+                  <div className={`rounded-xl p-4 space-y-1.5 ${innerSurfaceClass}`}>
+                    <label htmlFor="whatif-target-gpa" className={`text-xs font-semibold block ${mutedTextClass}`}>
+                      GPAX เป้าหมาย
+                    </label>
+                    <input
+                      id="whatif-target-gpa"
+                      type="number"
+                      step="0.01"
+                      min="0"
+                      max="5"
+                      value={targetGpaInput}
+                      onChange={(e) => setTargetGpaInput(e.target.value)}
+                      className={`w-full rounded-lg px-2.5 py-1 text-sm font-mono font-bold ${
+                        isDark ? "bg-[#161B22] border border-[#30363D]" : "bg-white border border-slate-300"
+                      }`}
+                    />
+                    <p
+                      className={`text-[11px] font-semibold ${
+                        whatIfSummary.targetImpossible ? "text-rose-500" : accentTextClass
                       }`}
                     >
-                      ถัดไป →
-                    </button>
+                      {whatIfSummary.targetMessage}
+                    </p>
                   </div>
                 </div>
 
-                <div className={`grid grid-cols-7 gap-2 pt-2 items-end h-40 rounded-xl p-3 ${innerSurfaceClass}`}>
-                  {weeklyComparison.currentSeries.map((row, idx) => {
-                    const prevRow = weeklyComparison.prevSeries[idx];
-                    const curVal =
-                      weeklyMetric === "focus" ? row.focusMins : weeklyMetric === "tasks" ? row.completedTasks : row.classHours;
-                    const prevVal =
-                      weeklyMetric === "focus"
-                        ? prevRow.focusMins
-                        : weeklyMetric === "tasks"
-                        ? prevRow.completedTasks
-                        : prevRow.classHours;
-                    const curHeightPct = Math.max(8, Math.round((curVal / weeklyComparison.maxBarVal) * 100));
-                    const prevHeightPct = Math.max(6, Math.round((prevVal / weeklyComparison.maxBarVal) * 100));
-
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
+                  {semesterCourses.map((c) => {
+                    const nonGpa = isNonGpaGrade(c.grade);
                     return (
                       <div
-                        key={row.dayLabel}
-                        title={`${row.dayLabel} (${row.dateKey}) • ปัจจุบัน: ${curVal} • สัปดาห์ก่อน: ${prevVal}`}
-                        className="flex flex-col items-center h-full justify-end gap-1 group"
+                        key={`whatif_${c.id}`}
+                        className={`rounded-xl p-3.5 flex items-center justify-between gap-3 ${innerSurfaceClass}`}
                       >
-                        <span className={`text-[10px] font-mono tabular-nums ${mutedTextClass}`}>{curVal}</span>
-                        <div className="w-full flex items-end justify-center gap-1 h-20">
-                          <div
-                            className={`w-2 rounded-t transition-all duration-300 ${isDark ? "bg-[#30363D]" : "bg-slate-300"}`}
-                            style={{ height: `${prevHeightPct}%` }}
-                          />
-                          <div
-                            className={`w-2.5 rounded-t transition-all duration-300 ${
-                              isDark ? "bg-indigo-500 group-hover:bg-sky-400" : "bg-[#0284C7] group-hover:bg-[#0369A1]"
-                            }`}
-                            style={{ height: `${curHeightPct}%` }}
-                          />
+                        <div className="min-w-0">
+                          <div className="flex items-center gap-2">
+                            <span className={`text-xs font-mono font-bold ${accentTextClass}`}>{c.code}</span>
+                            <span className={`text-xs ${mutedTextClass}`}>{c.credits} นก.</span>
+                            <span className={`text-xs ${mutedTextClass}`}>• จริง: {c.grade}</span>
+                          </div>
+                          <p className="text-sm font-bold truncate mt-0.5">{c.name}</p>
                         </div>
-                        <span className={`text-[11px] font-mono font-bold ${mutedTextClass}`}>{row.dayLabel}</span>
+
+                        {nonGpa ? (
+                          <span className={`text-xs font-mono px-2.5 py-1 rounded-lg border shrink-0 ${mutedTextClass}`}>
+                            ข้าม ({c.grade})
+                          </span>
+                        ) : (
+                          <select
+                            value={whatIfGrades[c.id] || c.grade}
+                            onChange={(e) =>
+                              setWhatIfGrades((prev) => ({
+                                ...prev,
+                                [c.id]: e.target.value,
+                              }))
+                            }
+                            aria-label={`เกรดสมมติวิชา ${c.code}`}
+                            className={`rounded-lg px-2.5 py-1.5 text-xs font-extrabold cursor-pointer shrink-0 ${accentTextClass} ${
+                              isDark ? "bg-[#161B22] border border-[#30363D]" : "bg-white border border-slate-300"
+                            }`}
+                          >
+                            {WHATIF_GRADE_OPTIONS.map((g) => (
+                              <option key={g} value={g}>
+                                {g}
+                              </option>
+                            ))}
+                          </select>
+                        )}
                       </div>
                     );
                   })}
                 </div>
               </div>
 
-              <div className={`lg:col-span-5 rounded-2xl p-5 sm:p-6 space-y-4 flex flex-col justify-between ${cardClass}`}>
-                <div className="flex items-center justify-between">
+              {/* Course Score & Grade Target Calculator */}
+              <div className={`rounded-2xl p-6 space-y-5 ${cardClass}`}>
+                <div className="flex flex-wrap items-center justify-between gap-3">
                   <div>
-                    <h2 className="text-lg font-bold">Study Heatmap</h2>
-                    <p className={`text-xs ${mutedTextClass}`}>12 สัปดาห์ย้อนหลัง</p>
-                  </div>
-                  <span className="text-xs font-mono font-bold text-emerald-500">
-                    Streak {streakStats.currentStreak}d
-                  </span>
-                </div>
-
-                <div className={`rounded-xl p-3.5 space-y-3 ${innerSurfaceClass}`}>
-                  <div
-                    className="grid gap-1.5"
-                    style={{ gridTemplateColumns: "repeat(12, minmax(0, 1fr))" }}
-                  >
-                    {heatmapDays.map((d) => {
-                      const levelClass =
-                        d.count <= 0
-                          ? isDark
-                            ? "bg-[#161B22] border-[#30363D]/60"
-                            : "bg-slate-200/80 border-slate-300/70"
-                          : d.count === 1
-                          ? isDark
-                            ? "bg-indigo-950 border-indigo-700"
-                            : "bg-sky-200 border-sky-300"
-                          : d.count <= 3
-                          ? isDark
-                            ? "bg-indigo-600 border-indigo-400"
-                            : "bg-[#0284C7] border-[#0369A1]"
-                          : "bg-emerald-500 border-emerald-400";
-
-                      return (
-                        <button
-                          key={d.dateKey}
-                          type="button"
-                          onMouseEnter={() => setHoveredHeatDay(d)}
-                          onFocus={() => setHoveredHeatDay(d)}
-                          onClick={() => setHoveredHeatDay(d)}
-                          aria-label={`${d.dateKey}: ${d.count} activities`}
-                          className={`h-4 w-full rounded-[4px] border transition hover:scale-105 cursor-pointer ${levelClass}`}
-                        />
-                      );
-                    })}
-                  </div>
-
-                  <div className={`flex items-center justify-between text-[11px] font-mono ${mutedTextClass}`}>
-                    <span className="truncate">
-                      {hoveredHeatDay
-                        ? `${hoveredHeatDay.dateKey}: ${hoveredHeatDay.count} กิจกรรม`
-                        : "Hover ช่องเพื่อดูรายละเอียดวัน"}
-                    </span>
-                    <div className="flex items-center gap-1 shrink-0">
-                      <span>Less</span>
-                      <span className={`w-2.5 h-2.5 rounded-[2px] border ${isDark ? "bg-[#161B22] border-[#30363D]" : "bg-slate-200 border-slate-300"}`} />
-                      <span className={`w-2.5 h-2.5 rounded-[2px] border ${isDark ? "bg-indigo-950 border-indigo-700" : "bg-sky-200 border-sky-300"}`} />
-                      <span className={`w-2.5 h-2.5 rounded-[2px] border ${isDark ? "bg-indigo-600 border-indigo-400" : "bg-[#0284C7] border-[#0369A1]"}`} />
-                      <span className="w-2.5 h-2.5 rounded-[2px] bg-emerald-500 border border-emerald-400" />
-                      <span>More</span>
-                    </div>
-                  </div>
-                </div>
-              </div>
-            </section>
-
-            <section className="grid grid-cols-1 lg:grid-cols-12 gap-6">
-              <div className="lg:col-span-6 space-y-6">
-                <div className={`rounded-2xl p-5 sm:p-6 space-y-3.5 ${cardClass}`}>
-                  <h2 className="text-lg font-bold">Smart Suggestions</h2>
-                  {smartSuggestions.length === 0 ? (
-                    <p className={`text-xs rounded-xl p-3.5 ${innerSurfaceClass} ${mutedTextClass}`}>
-                      ยอดเยี่ยม — ไม่มีงานค้างเร่งด่วนหรือคาบเรียนใกล้ตัวในขณะนี้
+                    <h2 className="text-lg font-bold">ตัวคำนวณคะแนนในวิชา</h2>
+                    <p className={`text-xs ${mutedTextClass}`}>
+                      บันทึกแยกตามรายวิชา • เว้นว่างคะแนนที่ได้ได้ถ้ายังไม่สอบ
                     </p>
-                  ) : (
-                    <div className="space-y-2.5">
-                      {smartSuggestions.map((sug) => (
-                        <div key={sug.id} className={`rounded-xl p-3.5 flex items-center justify-between gap-3 ${innerSurfaceClass}`}>
-                          <div className="flex items-start gap-2.5 min-w-0">
-                            <span
-                              className={`text-[10px] font-mono font-bold px-2 py-0.5 rounded border shrink-0 mt-0.5 ${
-                                isDark
-                                  ? "bg-indigo-950 text-indigo-300 border-indigo-800"
-                                  : "bg-sky-50 text-[#0284C7] border-sky-200"
-                              }`}
-                            >
-                              {sug.badge}
-                            </span>
-                            <p className="text-xs sm:text-sm leading-relaxed">{sug.text}</p>
-                          </div>
-                          {sug.onAction && sug.actionLabel && (
-                            <button
-                              type="button"
-                              onClick={sug.onAction}
-                              className={`text-xs font-bold px-2.5 py-1 rounded-lg transition shrink-0 cursor-pointer ${accentBtnClass}`}
-                            >
-                              {sug.actionLabel}
-                            </button>
-                          )}
-                        </div>
+                  </div>
+
+                  <div className="flex flex-wrap items-center gap-2">
+                    <select
+                      value={selectedCalcCourseId}
+                      onChange={(e) => setSelectedCalcCourseId(e.target.value)}
+                      aria-label="เลือกรายวิชาเพื่อคำนวณคะแนน"
+                      className={`rounded-xl px-3 py-2 text-xs sm:text-sm font-bold cursor-pointer ${
+                        isDark ? "bg-[#0D1117] border border-[#30363D]" : "bg-slate-50 border border-slate-300"
+                      }`}
+                    >
+                      {semesterCourses.map((c) => (
+                        <option key={c.id} value={c.id}>
+                          {c.code} — {c.name}
+                        </option>
                       ))}
-                    </div>
-                  )}
-                </div>
+                    </select>
 
-                <div className={`rounded-2xl p-5 sm:p-6 space-y-3.5 ${cardClass}`}>
-                  <h2 className="text-lg font-bold">Quick Actions</h2>
-                  <div className="grid grid-cols-2 sm:grid-cols-3 gap-2.5">
                     <button
                       type="button"
-                      onClick={handleQuickAddAssignment}
-                      className={`text-xs font-bold py-2.5 px-3 rounded-xl transition cursor-pointer ${accentBtnClass}`}
+                      onClick={handleSendCalculatedGradeToWhatIf}
+                      className={`text-xs font-bold px-3.5 py-2 rounded-xl transition cursor-pointer ${accentBtnClass}`}
                     >
-                      + Add Assignment
-                    </button>
-                    <button
-                      type="button"
-                      onClick={handleQuickStartFocus}
-                      className={`text-xs font-bold py-2.5 px-3 rounded-xl transition cursor-pointer ${innerSurfaceClass} ${accentTextClass}`}
-                    >
-                      ▶ Start Focus
-                    </button>
-                    <button
-                      type="button"
-                      onClick={() => handleSwitchTab("studyhub", true)}
-                      className={`text-xs font-bold py-2.5 px-3 rounded-xl transition cursor-pointer ${innerSurfaceClass}`}
-                    >
-                      Flashcards &amp; Code
-                    </button>
-                    <button
-                      type="button"
-                      onClick={() => handleSwitchTab("schedule", true)}
-                      className={`text-xs font-bold py-2.5 px-3 rounded-xl transition cursor-pointer ${innerSurfaceClass}`}
-                    >
-                      Exam &amp; Timetable
-                    </button>
-                    <button
-                      type="button"
-                      onClick={() => handleSwitchTab("grades", true)}
-                      className={`text-xs font-bold py-2.5 px-3 rounded-xl transition cursor-pointer ${innerSurfaceClass}`}
-                    >
-                      What-if GPAX
-                    </button>
-                    <button
-                      type="button"
-                      onClick={handleQuickAddNote}
-                      className={`text-xs font-bold py-2.5 px-3 rounded-xl transition cursor-pointer ${innerSurfaceClass}`}
-                    >
-                      + Quick Note
-                    </button>
-                  </div>
-                </div>
-              </div>
-
-              <div className="lg:col-span-6 space-y-6">
-                <div className={`rounded-2xl p-5 sm:p-6 space-y-4 ${cardClass}`}>
-                  <div className="flex items-center justify-between">
-                    <h2 className="text-lg font-bold">Focus Timer</h2>
-                    <div className={`flex gap-1 p-1 rounded-xl border ${innerSurfaceClass}`}>
-                      {[25, 50].map((mins) => (
-                        <button
-                          key={mins}
-                          type="button"
-                          onClick={() => changeTimerPreset(mins)}
-                          className={`text-xs font-bold px-2.5 py-1 rounded-lg transition cursor-pointer ${
-                            selectedMinutes === mins ? pillActiveClass : `${mutedTextClass}`
-                          }`}
-                        >
-                          {mins}m
-                        </button>
-                      ))}
-                    </div>
-                  </div>
-
-                  <div className={`rounded-xl py-4 px-4 text-center ${innerSurfaceClass}`}>
-                    <div className="text-4xl sm:text-5xl font-mono font-extrabold tracking-wider tabular-nums">
-                      {formatTime(secondsLeft)}
-                    </div>
-                    <p className={`text-xs font-semibold mt-1.5 ${accentTextClass}`}>
-                      {isRunning ? "กำลังโฟกัส... จบรอบแล้วอัปเดตสถิติอัตโนมัติ" : "พร้อมเริ่ม Session"}
-                    </p>
-                    <div className={`mt-3 w-full h-1.5 rounded-full overflow-hidden ${isDark ? "bg-[#161B22]" : "bg-slate-200"}`}>
-                      <div
-                        className={`h-full transition-all duration-500 ${isDark ? "bg-indigo-500" : "bg-[#0284C7]"}`}
-                        style={{ width: `${timerProgress}%` }}
-                      />
-                    </div>
-                  </div>
-
-                  <div className="flex gap-2">
-                    <button
-                      type="button"
-                      onClick={() => setIsRunning(!isRunning)}
-                      className={`flex-1 font-semibold py-2 rounded-xl text-xs sm:text-sm transition cursor-pointer ${
-                        isDark ? "bg-indigo-600 hover:bg-indigo-500 text-white" : "bg-[#0284C7] hover:bg-[#0369A1] text-white"
-                      }`}
-                    >
-                      {isRunning ? "หยุดชั่วคราว" : "เริ่มโฟกัส"}
-                    </button>
-                    <button
-                      type="button"
-                      onClick={() => changeTimerPreset(selectedMinutes)}
-                      className={`px-4 py-2 font-semibold rounded-xl text-xs sm:text-sm transition cursor-pointer ${innerSurfaceClass} ${mutedTextClass}`}
-                    >
-                      รีเซ็ต
+                      ส่งเกรด ({scoreCalcResult.currentProjectedGrade}) ไป What-if GPA
                     </button>
                   </div>
                 </div>
 
-                <div className={`rounded-2xl p-5 space-y-3.5 ${cardClass}`}>
-                  <div className="flex items-center justify-between gap-2">
-                    <div className="flex items-center gap-2">
-                      <span className="text-xs font-mono font-bold px-2 py-0.5 rounded bg-[#0F172A] text-[#38BDF8]">
-                        AUDIO
-                      </span>
-                      <h3 className="text-base font-bold">Study Beats Player</h3>
-                    </div>
-
-                    <div className={`flex gap-1 p-1 rounded-xl border ${innerSurfaceClass}`}>
-                      <button
-                        type="button"
-                        onClick={() => setMusicMode("ambient")}
-                        className={`text-[11px] font-bold px-2.5 py-1 rounded-lg transition cursor-pointer ${
-                          musicMode === "ambient" ? pillActiveClass : mutedTextClass
-                        }`}
-                      >
-                        Synth Beats
-                      </button>
-                      <button
-                        type="button"
-                        onClick={() => {
-                          setIsPlayingMusic(false);
-                          setMusicMode("youtube");
-                        }}
-                        className={`text-[11px] font-bold px-2.5 py-1 rounded-lg transition cursor-pointer ${
-                          musicMode === "youtube" ? pillActiveClass : mutedTextClass
-                        }`}
-                      >
-                        YouTube
-                      </button>
-                    </div>
+                {!scoreCalcResult.isWeight100 && (
+                  <div className="rounded-xl px-4 py-2.5 text-xs font-semibold bg-amber-50 text-amber-800 border border-amber-300">
+                    แจ้งเตือน: น้ำหนักรวมของหมวดคะแนนปัจจุบันอยู่ที่ <strong>{scoreCalcResult.totalWeight}%</strong> (ควรรวมกันให้ได้ 100%)
                   </div>
-
-                  {musicMode === "ambient" ? (
-                    <div className="space-y-3">
-                      <div className="bg-[#0F172A] text-white rounded-xl p-3 border border-slate-800 flex items-center justify-between gap-3">
-                        <div className="min-w-0">
-                          <span className="text-[10px] font-mono font-bold px-1.5 py-0.5 rounded bg-slate-800 text-[#38BDF8]">
-                            {activeTrack.bpmLabel}
-                          </span>
-                          <p className="text-sm font-bold text-white truncate mt-1">{activeTrack.title}</p>
-                          <p className="text-[11px] text-slate-300 truncate">{activeTrack.subtitle}</p>
-                        </div>
-                        <div className="flex items-end gap-1 h-6 shrink-0">
-                          {[1, 2, 3, 4].map((bar) => (
-                            <span
-                              key={bar}
-                              className={`w-1 rounded-full bg-[#38BDF8] origin-bottom ${
-                                isPlayingMusic ? `h-6 eq-bar-${bar}` : "h-2 opacity-35"
-                              }`}
-                            />
-                          ))}
-                        </div>
-                      </div>
-
-                      <div className="flex items-center justify-between gap-2">
-                        <div className="flex items-center gap-1.5">
-                          <button
-                            type="button"
-                            onClick={() => setTrackIndex((i) => (i - 1 + AMBIENT_TRACKS.length) % AMBIENT_TRACKS.length)}
-                            className={`px-2.5 py-1.5 rounded-lg text-xs font-bold cursor-pointer ${innerSurfaceClass}`}
-                          >
-                            ⏮
-                          </button>
-                          <button
-                            type="button"
-                            onClick={() => setIsPlayingMusic((p) => !p)}
-                            className={`px-3.5 py-1.5 rounded-lg text-xs font-bold cursor-pointer ${
-                              isDark ? "bg-indigo-600 hover:bg-indigo-500 text-white" : "bg-[#0284C7] hover:bg-[#0369A1] text-white"
-                            }`}
-                          >
-                            {isPlayingMusic ? "⏸ หยุด" : "▶ เล่น"}
-                          </button>
-                          <button
-                            type="button"
-                            onClick={() => setTrackIndex((i) => (i + 1) % AMBIENT_TRACKS.length)}
-                            className={`px-2.5 py-1.5 rounded-lg text-xs font-bold cursor-pointer ${innerSurfaceClass}`}
-                          >
-                            ⏭
-                          </button>
-                        </div>
-
-                        <div className="flex items-center gap-1.5">
-                          <span className={`text-[11px] font-mono ${mutedTextClass}`}>VOL</span>
-                          <input
-                            type="range"
-                            min={0}
-                            max={1}
-                            step={0.05}
-                            value={musicVolume}
-                            onChange={(e) => setMusicVolume(Number(e.target.value))}
-                            className="w-20 accent-[#0284C7] cursor-pointer"
-                          />
-                        </div>
-                      </div>
-                    </div>
-                  ) : (
-                    <div className="space-y-2.5">
-                      <div className="flex gap-2">
-                        <input
-                          type="text"
-                          placeholder="วางลิงก์เพลงหรือไลฟ์ YouTube..."
-                          value={ytInput}
-                          onChange={(e) => setYtInput(e.target.value)}
-                          className={`flex-1 rounded-xl px-3 py-1.5 text-xs focus:outline-none ${innerSurfaceClass}`}
-                        />
-                        <button
-                          type="button"
-                          onClick={() => setShowYtEmbed((v) => !v)}
-                          className={`px-3 py-1.5 rounded-xl text-xs font-bold cursor-pointer shrink-0 ${accentBtnClass}`}
-                        >
-                          {showYtEmbed ? "ซ่อน" : "เปิดเล่น"}
-                        </button>
-                      </div>
-                      {showYtEmbed &&
-                        (ytEmbedUrl ? (
-                          <div className="rounded-xl overflow-hidden border border-slate-300 aspect-video bg-black">
-                            <iframe
-                              src={ytEmbedUrl}
-                              title="SmartStudy YouTube Player"
-                              className="w-full h-full"
-                              allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"
-                              allowFullScreen
-                            />
-                          </div>
-                        ) : (
-                          <p className="text-xs text-rose-600 bg-rose-50 border border-rose-200 rounded-xl px-3 py-2">
-                            ลิงก์ YouTube ไม่ถูกต้อง
-                          </p>
-                        ))}
-                    </div>
-                  )}
-                </div>
-
-                <div className={`rounded-2xl p-5 space-y-3 ${cardClass}`}>
-                  <div className="flex items-center justify-between">
-                    <h3 className="text-base font-bold">Quick Notes</h3>
-                    <div className="flex items-center gap-2">
-                      <button
-                        type="button"
-                        onClick={() => setTipIndex((i) => (i + 1) % DEV_TIPS.length)}
-                        className={`text-xs hover:underline cursor-pointer ${mutedTextClass}`}
-                      >
-                        สุ่มทิป ↻
-                      </button>
-                      <button
-                        type="button"
-                        onClick={handleCopyNote}
-                        className={`text-xs font-semibold px-2.5 py-1 rounded-lg border cursor-pointer ${
-                          isDark
-                            ? "text-indigo-300 bg-indigo-950/60 border-indigo-800"
-                            : "text-[#0284C7] bg-sky-50 border-sky-200"
-                        }`}
-                      >
-                        {copiedNote ? "ก๊อปแล้ว ✓" : "ก๊อป"}
-                      </button>
-                    </div>
-                  </div>
-                  <textarea
-                    ref={noteTextareaRef}
-                    rows={4}
-                    value={quickNote}
-                    onChange={(e) => setQuickNote(e.target.value)}
-                    className={`w-full rounded-xl p-3 text-sm leading-relaxed focus:outline-none ${innerSurfaceClass}`}
-                  />
-                  <p className={`text-xs rounded-xl px-3 py-2 ${innerSurfaceClass} ${mutedTextClass}`}>
-                    <span className={`font-mono font-bold ${accentTextClass}`}>&gt; </span>
-                    {DEV_TIPS[tipIndex]}
-                  </p>
-                </div>
-              </div>
-            </section>
-          </div>
-        )}
-
-        {/* ================= TIMETABLE & EXAM COUNTDOWN TAB ================= */}
-        {activeTab === "schedule" && (
-          <div key="schedule" className="space-y-6 animate-tab-panel">
-            {/* Timetable */}
-            <div className={`rounded-2xl p-6 space-y-5 ${cardClass}`}>
-              <div className="flex flex-wrap items-center justify-between gap-3">
-                <h2 className="text-lg font-bold">Timetable</h2>
-                <div className={`flex flex-wrap gap-1 p-1 rounded-xl border ${innerSurfaceClass}`}>
-                  {(["ALL", ...DAYS_LIST] as const).map((day) => (
-                    <button
-                      key={day}
-                      type="button"
-                      onClick={() => setSelectedDay(day)}
-                      className={`text-xs font-bold px-2.5 py-1 rounded-lg transition cursor-pointer ${
-                        selectedDay === day ? pillActiveClass : mutedTextClass
-                      }`}
-                    >
-                      {day}
-                    </button>
-                  ))}
-                </div>
-              </div>
-
-              <form onSubmit={handleSaveSchedule} className={`rounded-2xl p-4 space-y-3 ${innerSurfaceClass}`}>
-                <div className="flex items-center justify-between">
-                  <span className={`text-xs font-bold ${accentTextClass}`}>
-                    {editingScheduleId ? "แก้ไขคาบเรียน" : "+ เพิ่มคาบเรียน"}
-                  </span>
-                  {editingScheduleId && (
-                    <button type="button" onClick={resetScheduleForm} className={`text-xs font-semibold cursor-pointer ${mutedTextClass}`}>
-                      ยกเลิก
-                    </button>
-                  )}
-                </div>
-
-                <div className="grid grid-cols-1 sm:grid-cols-12 gap-2.5">
-                  <select
-                    value={schedDay}
-                    onChange={(e) => setSchedDay(e.target.value as ScheduleItem["day"])}
-                    className={`sm:col-span-2 rounded-xl px-3 py-2 text-sm font-bold ${
-                      isDark ? "bg-[#161B22] border border-[#30363D]" : "bg-white border border-slate-300"
-                    }`}
-                  >
-                    {DAYS_LIST.map((d) => (
-                      <option key={d} value={d}>
-                        {d}
-                      </option>
-                    ))}
-                  </select>
-                  <input
-                    type="text"
-                    placeholder="09:00 - 11:00"
-                    value={schedTime}
-                    onChange={(e) => setSchedTime(e.target.value)}
-                    className={`sm:col-span-2 rounded-xl px-3 py-2 text-sm ${
-                      isDark ? "bg-[#161B22] border border-[#30363D]" : "bg-white border border-slate-300"
-                    }`}
-                  />
-                  <input
-                    type="text"
-                    list="course-codes-list"
-                    placeholder="รหัสวิชา"
-                    value={schedCode}
-                    onChange={(e) => handleSelectCourseForSchedule(e.target.value)}
-                    className={`sm:col-span-2 rounded-xl px-3 py-2 text-sm font-mono ${
-                      isDark ? "bg-[#161B22] border border-[#30363D]" : "bg-white border border-slate-300"
-                    }`}
-                  />
-                  <datalist id="course-codes-list">
-                    {courses.map((c) => (
-                      <option key={c.id} value={c.code}>
-                        {c.name}
-                      </option>
-                    ))}
-                  </datalist>
-                  <input
-                    type="text"
-                    placeholder="ชื่อวิชา"
-                    value={schedTitle}
-                    onChange={(e) => setSchedTitle(e.target.value)}
-                    className={`sm:col-span-3 rounded-xl px-3 py-2 text-sm ${
-                      isDark ? "bg-[#161B22] border border-[#30363D]" : "bg-white border border-slate-300"
-                    }`}
-                  />
-                  <input
-                    type="text"
-                    placeholder="ห้อง"
-                    value={schedRoom}
-                    onChange={(e) => setSchedRoom(e.target.value)}
-                    className={`sm:col-span-1 rounded-xl px-2.5 py-2 text-sm ${
-                      isDark ? "bg-[#161B22] border border-[#30363D]" : "bg-white border border-slate-300"
-                    }`}
-                  />
-                  <select
-                    value={schedTag}
-                    onChange={(e) => setSchedTag(e.target.value as ScheduleItem["tag"])}
-                    className={`sm:col-span-2 rounded-xl px-2.5 py-2 text-sm font-semibold ${accentTextClass} ${
-                      isDark ? "bg-[#161B22] border border-[#30363D]" : "bg-white border border-slate-300"
-                    }`}
-                  >
-                    <option value="Coding">Coding</option>
-                    <option value="Core">Core</option>
-                    <option value="General">General</option>
-                  </select>
-                </div>
-
-                <div className="flex justify-end">
-                  <button
-                    type="submit"
-                    className={`font-semibold text-xs sm:text-sm px-5 py-2 rounded-xl transition cursor-pointer ${accentBtnClass}`}
-                  >
-                    {editingScheduleId ? "บันทึก" : "+ เพิ่ม"}
-                  </button>
-                </div>
-              </form>
-
-              <div className="grid grid-cols-1 md:grid-cols-2 gap-3.5">
-                {filteredSchedule.map((item) => (
-                  <div key={item.id} className={`rounded-xl p-4 flex items-start justify-between gap-3 transition ${innerSurfaceClass}`}>
-                    <div className="space-y-1">
-                      <div className="flex flex-wrap items-center gap-2">
-                        <span className="text-xs font-mono font-bold bg-[#0F172A] text-white px-2 py-0.5 rounded">{item.day}</span>
-                        <span className={`text-xs font-mono font-semibold ${accentTextClass}`}>{item.time}</span>
-                        <span className="text-xs font-mono font-bold px-2 py-0.5 rounded border border-slate-300/60">
-                          {item.code} ({getSubjectAbbr(item.title)})
-                        </span>
-                        {item.room && <span className={`text-[11px] ${mutedTextClass}`}>{item.room}</span>}
-                      </div>
-                      <h3 className="text-sm font-bold">{item.title}</h3>
-                    </div>
-
-                    <div className="flex flex-col items-end gap-2 shrink-0">
-                      <span
-                        className={`text-[11px] font-bold px-2.5 py-0.5 rounded-full border ${
-                          isDark
-                            ? "bg-indigo-950/70 text-indigo-300 border-indigo-800"
-                            : "bg-sky-50 text-[#0284C7] border-sky-200"
-                        }`}
-                      >
-                        {item.tag}
-                      </span>
-                      <div className="flex items-center gap-1">
-                        <button
-                          type="button"
-                          onClick={() => startEditSchedule(item)}
-                          className={`text-xs font-medium px-2 py-1 rounded-lg cursor-pointer ${mutedTextClass}`}
-                        >
-                          แก้ไข
-                        </button>
-                        <button
-                          type="button"
-                          onClick={() => handleDeleteSchedule(item.id)}
-                          className="text-xs font-medium text-slate-400 hover:text-rose-500 px-2 py-1 rounded-lg cursor-pointer"
-                        >
-                          ลบ
-                        </button>
-                      </div>
-                    </div>
-                  </div>
-                ))}
-              </div>
-            </div>
-
-            {/* Feature 1 (New): Exam Countdown & Topic Checklist */}
-            <div className={`rounded-2xl p-6 space-y-5 ${cardClass}`}>
-              <div className="flex flex-wrap items-center justify-between gap-3">
-                <div>
-                  <h2 className="text-lg font-bold">Exam Countdown &amp; Topic Checklist</h2>
-                  <p className={`text-xs ${mutedTextClass}`}>
-                    นับถอยหลังวันสอบ พร้อมเช็กลิสต์หัวข้อบทเรียนที่อ่านทบทวนแล้ว
-                  </p>
-                </div>
-              </div>
-
-              <form onSubmit={handleAddExam} className={`rounded-2xl p-4 space-y-3 ${innerSurfaceClass}`}>
-                <div className={`text-xs font-bold ${accentTextClass}`}>+ เพิ่มกำหนดสอบ</div>
-                <div className="grid grid-cols-1 sm:grid-cols-12 gap-2.5">
-                  <select
-                    value={examCourseCode}
-                    onChange={(e) => setExamCourseCode(e.target.value)}
-                    className={`sm:col-span-3 rounded-xl px-3 py-2 text-xs sm:text-sm font-mono font-bold ${
-                      isDark ? "bg-[#161B22] border border-[#30363D]" : "bg-white border border-slate-300"
-                    }`}
-                  >
-                    {courseOptions.map((opt) => (
-                      <option key={opt.code} value={opt.code}>
-                        {opt.shortLabel}
-                      </option>
-                    ))}
-                  </select>
-
-                  <select
-                    value={examType}
-                    onChange={(e) => setExamType(e.target.value as ExamItem["examType"])}
-                    className={`sm:col-span-2 rounded-xl px-3 py-2 text-xs sm:text-sm font-bold ${
-                      isDark ? "bg-[#161B22] border border-[#30363D]" : "bg-white border border-slate-300"
-                    }`}
-                  >
-                    <option value="Midterm">Midterm</option>
-                    <option value="Final">Final</option>
-                    <option value="Quiz">Quiz</option>
-                  </select>
-
-                  <input
-                    type="date"
-                    value={examDate}
-                    onChange={(e) => setExamDate(e.target.value)}
-                    className={`sm:col-span-2 rounded-xl px-3 py-2 text-xs font-mono ${
-                      isDark ? "bg-[#161B22] border border-[#30363D]" : "bg-white border border-slate-300"
-                    }`}
-                  />
-
-                  <input
-                    type="text"
-                    placeholder="เวลา เช่น 09:00 - 12:00"
-                    value={examTime}
-                    onChange={(e) => setExamTime(e.target.value)}
-                    className={`sm:col-span-2 rounded-xl px-3 py-2 text-xs ${
-                      isDark ? "bg-[#161B22] border border-[#30363D]" : "bg-white border border-slate-300"
-                    }`}
-                  />
-
-                  <input
-                    type="text"
-                    placeholder="ห้องสอบ / เลขที่นั่ง"
-                    value={examRoom}
-                    onChange={(e) => setExamRoom(e.target.value)}
-                    className={`sm:col-span-2 rounded-xl px-3 py-2 text-xs ${
-                      isDark ? "bg-[#161B22] border border-[#30363D]" : "bg-white border border-slate-300"
-                    }`}
-                  />
-
-                  <button
-                    type="submit"
-                    className={`sm:col-span-1 font-semibold text-xs px-3 py-2 rounded-xl transition cursor-pointer ${accentBtnClass}`}
-                  >
-                    + เพิ่ม
-                  </button>
-                </div>
-              </form>
-
-              <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                {exams.length === 0 ? (
-                  <p className={`md:col-span-2 text-xs text-center py-6 rounded-xl border border-dashed ${innerSurfaceClass} ${mutedTextClass}`}>
-                    ยังไม่มีรายการสอบ — เพิ่มตารางสอบด้านบนได้เลย
-                  </p>
-                ) : (
-                  exams.map((ex) => {
-                    const daysLeft = getDaysDiffFromToday(ex.date, todayKey);
-                    const doneCount = ex.topics.filter((t) => t.done).length;
-                    const progressPct = ex.topics.length === 0 ? 0 : Math.round((doneCount / ex.topics.length) * 100);
-
-                    return (
-                      <div key={ex.id} className={`rounded-xl p-4 space-y-3 ${innerSurfaceClass}`}>
-                        <div className="flex items-start justify-between gap-2">
-                          <div>
-                            <div className="flex flex-wrap items-center gap-2">
-                              <span className={`text-xs font-mono font-bold ${accentTextClass}`}>{ex.courseCode}</span>
-                              <span className="text-[11px] font-bold px-2 py-0.5 rounded bg-[#0F172A] text-[#38BDF8]">
-                                {ex.examType}
-                              </span>
-                              <span
-                                className={`text-[11px] font-mono font-bold px-2 py-0.5 rounded ${
-                                  daysLeft < 0
-                                    ? "bg-slate-200 text-slate-600"
-                                    : daysLeft <= 3
-                                    ? "bg-rose-500/15 text-rose-500"
-                                    : "bg-amber-500/15 text-amber-500"
-                                }`}
-                              >
-                                {daysLeft < 0 ? "สอบผ่านไปแล้ว" : daysLeft === 0 ? "สอบวันนี้!" : `อีก ${daysLeft} วัน`}
-                              </span>
-                            </div>
-                            <h3 className="text-sm font-bold mt-1">{ex.courseName}</h3>
-                            <p className={`text-xs font-mono mt-0.5 ${mutedTextClass}`}>
-                              {ex.date} • {ex.time} • {ex.room}
-                            </p>
-                          </div>
-
-                          <button
-                            type="button"
-                            onClick={() => handleDeleteExam(ex.id)}
-                            className="text-xs text-slate-400 hover:text-rose-500 px-2 py-1 rounded cursor-pointer"
-                          >
-                            ลบ
-                          </button>
-                        </div>
-
-                        {/* Progress Bar */}
-                        <div className="space-y-1">
-                          <div className="flex justify-between text-[11px] font-mono">
-                            <span className={mutedTextClass}>ความคืบหน้าหัวข้อสอบ</span>
-                            <span className="font-bold">
-                              {doneCount}/{ex.topics.length} ({progressPct}%)
-                            </span>
-                          </div>
-                          <div className={`w-full h-1.5 rounded-full overflow-hidden ${isDark ? "bg-[#161B22]" : "bg-slate-200"}`}>
-                            <div
-                              className="h-full bg-emerald-500 transition-all duration-300"
-                              style={{ width: `${progressPct}%` }}
-                            />
-                          </div>
-                        </div>
-
-                        {/* Topic Checklist */}
-                        <div className="space-y-1.5">
-                          {ex.topics.map((tp) => (
-                            <div key={tp.id} className="flex items-center justify-between gap-2 text-xs">
-                              <label className="flex items-center gap-2 cursor-pointer min-w-0 flex-1">
-                                <input
-                                  type="checkbox"
-                                  checked={tp.done}
-                                  onChange={() => handleToggleExamTopic(ex.id, tp.id)}
-                                  className="accent-emerald-500 cursor-pointer"
-                                />
-                                <span className={`truncate ${tp.done ? `line-through ${mutedTextClass}` : ""}`}>
-                                  {tp.title}
-                                </span>
-                              </label>
-                              <button
-                                type="button"
-                                onClick={() => handleDeleteExamTopic(ex.id, tp.id)}
-                                className="text-slate-400 hover:text-rose-500 px-1 cursor-pointer"
-                              >
-                                ×
-                              </button>
-                            </div>
-                          ))}
-                        </div>
-
-                        <div className="flex gap-1.5 pt-1">
-                          <input
-                            type="text"
-                            placeholder="เพิ่มหัวข้อที่ออกสอบ..."
-                            value={newTopicDrafts[ex.id] || ""}
-                            onChange={(e) => setNewTopicDrafts((prev) => ({ ...prev, [ex.id]: e.target.value }))}
-                            onKeyDown={(e) => {
-                              if (e.key === "Enter") {
-                                e.preventDefault();
-                                handleAddExamTopic(ex.id);
-                              }
-                            }}
-                            className={`flex-1 rounded-lg px-2.5 py-1 text-xs ${
-                              isDark ? "bg-[#161B22] border border-[#30363D]" : "bg-white border border-slate-300"
-                            }`}
-                          />
-                          <button
-                            type="button"
-                            onClick={() => handleAddExamTopic(ex.id)}
-                            className={`text-xs font-bold px-3 py-1 rounded-lg cursor-pointer ${accentBtnClass}`}
-                          >
-                            + หัวข้อ
-                          </button>
-                        </div>
-                      </div>
-                    );
-                  })
                 )}
-              </div>
-            </div>
-          </div>
-        )}
 
-        {/* ================= GRADES, MULTI-SEMESTER & WHAT-IF GPAX TAB ================= */}
-        {activeTab === "grades" && (
-          <div key="grades" className="space-y-6 animate-tab-panel">
-            {/* Multi-Semester Selector Bar */}
-            <div className={`rounded-2xl p-5 flex flex-wrap items-center justify-between gap-3 ${cardClass}`}>
-              <div className="flex flex-wrap items-center gap-2">
-                <span className="text-xs font-bold">ภาคการศึกษา:</span>
-                {semesters.map((sem) => (
-                  <button
-                    key={sem}
-                    type="button"
-                    onClick={() => setSelectedSemester(sem)}
-                    className={`text-xs font-mono font-bold px-3 py-1.5 rounded-xl border transition cursor-pointer ${
-                      selectedSemester === sem ? `${pillActiveClass} border-transparent` : `${innerSurfaceClass} ${mutedTextClass}`
-                    }`}
-                  >
-                    {sem}
-                  </button>
-                ))}
-              </div>
-
-              <form onSubmit={handleAddSemester} className="flex items-center gap-1.5">
-                <input
-                  type="text"
-                  placeholder="เพิ่มเทอม เช่น 1/2570"
-                  value={newSemesterName}
-                  onChange={(e) => setNewSemesterName(e.target.value)}
-                  className={`w-36 rounded-xl px-3 py-1.5 text-xs font-mono ${innerSurfaceClass}`}
-                />
-                <button
-                  type="submit"
-                  className={`text-xs font-bold px-3 py-1.5 rounded-xl cursor-pointer ${accentBtnClass}`}
-                >
-                  + เทอม
-                </button>
-              </form>
-            </div>
-
-            {/* Course List & Term GPA + Cumulative GPAX */}
-            <div className={`rounded-2xl p-6 space-y-5 ${cardClass}`}>
-              <div className="flex flex-wrap items-center justify-between gap-3">
-                <div>
-                  <h2 className="text-lg font-bold">Grades &amp; GPA ({selectedSemester})</h2>
-                  <p className={`text-xs ${mutedTextClass}`}>จัดการเกรดแยกตามเทอม พร้อมคำนวณ GPAX สะสมรวมทุกเทอม</p>
-                </div>
-                <div className="flex items-center gap-2.5">
-                  <div className={`px-4 py-2 rounded-xl text-right ${innerSurfaceClass}`}>
-                    <div className={`text-[11px] font-semibold ${mutedTextClass}`}>GPA เทอม {selectedSemester}</div>
-                    <div className={`text-xl font-extrabold tabular-nums ${accentTextClass}`}>{calculatedGpa}</div>
-                  </div>
-                  <div className={`px-4 py-2 rounded-xl text-right ${innerSurfaceClass}`}>
-                    <div className={`text-[11px] font-semibold ${mutedTextClass}`}>GPAX สะสม ({cumulativeSummary.ca} นก.)</div>
-                    <div className="text-xl font-extrabold tabular-nums text-emerald-500">{calculatedGpax}</div>
-                  </div>
-                </div>
-              </div>
-
-              <form onSubmit={handleSaveCourse} className={`rounded-2xl p-4 space-y-3 ${innerSurfaceClass}`}>
-                <div className="flex items-center justify-between">
-                  <span className={`text-xs font-bold ${accentTextClass}`}>
-                    {editingCourseId ? "แก้ไขรายวิชา" : `+ เพิ่มรายวิชาในเทอม ${selectedSemester}`}
-                  </span>
-                  {editingCourseId && (
-                    <button type="button" onClick={resetCourseForm} className={`text-xs font-semibold cursor-pointer ${mutedTextClass}`}>
-                      ยกเลิก
-                    </button>
-                  )}
-                </div>
-
-                <div className="grid grid-cols-1 sm:grid-cols-12 gap-2.5">
-                  <input
-                    type="text"
-                    placeholder="รหัสวิชา"
-                    value={newCourseCode}
-                    onChange={(e) => setNewCourseCode(e.target.value)}
-                    className={`sm:col-span-2 rounded-xl px-3 py-2 text-sm font-mono ${
-                      isDark ? "bg-[#161B22] border border-[#30363D]" : "bg-white border border-slate-300"
-                    }`}
-                  />
-                  <input
-                    type="text"
-                    placeholder="ชื่อรายวิชา"
-                    value={newCourseName}
-                    onChange={(e) => setNewCourseName(e.target.value)}
-                    className={`sm:col-span-5 rounded-xl px-3 py-2 text-sm ${
-                      isDark ? "bg-[#161B22] border border-[#30363D]" : "bg-white border border-slate-300"
-                    }`}
-                  />
-                  <input
-                    type="number"
-                    min={1}
-                    max={6}
-                    value={newCourseCredits}
-                    onChange={(e) => setNewCourseCredits(Number(e.target.value))}
-                    className={`sm:col-span-2 rounded-xl px-3 py-2 text-sm ${
-                      isDark ? "bg-[#161B22] border border-[#30363D]" : "bg-white border border-slate-300"
-                    }`}
-                  />
-                  <select
-                    value={newCourseGrade}
-                    onChange={(e) => setNewCourseGrade(e.target.value)}
-                    className={`sm:col-span-1 rounded-xl px-2 py-2 text-sm font-bold ${accentTextClass} ${
-                      isDark ? "bg-[#161B22] border border-[#30363D]" : "bg-white border border-slate-300"
-                    }`}
-                  >
-                    {Object.keys(GRADE_POINTS).map((g) => (
-                      <option key={g} value={g}>
-                        {g}
-                      </option>
-                    ))}
-                  </select>
-                  <button
-                    type="submit"
-                    className={`sm:col-span-2 font-semibold text-xs sm:text-sm px-4 py-2 rounded-xl transition cursor-pointer ${accentBtnClass}`}
-                  >
-                    {editingCourseId ? "บันทึก" : "+ เพิ่ม"}
-                  </button>
-                </div>
-              </form>
-
-              {semesterCourses.length === 0 ? (
-                <div className={`text-sm text-center py-6 rounded-xl border border-dashed ${innerSurfaceClass} ${mutedTextClass}`}>
-                  ยังไม่มีรายวิชาในเทอม {selectedSemester} — เพิ่มรายวิชาด้านบนได้เลย
-                </div>
-              ) : (
-                <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
-                  {semesterCourses.map((course) => (
-                    <div key={course.id} className={`rounded-xl p-4 flex items-center justify-between gap-3 transition ${innerSurfaceClass}`}>
-                      <div>
-                        <div className="flex items-center gap-2">
-                          <span
-                            className={`text-xs font-mono font-bold px-2 py-0.5 rounded border ${
-                              isDark
-                                ? "text-indigo-300 bg-indigo-950/70 border-indigo-800"
-                                : "text-[#0284C7] bg-sky-100/80 border-sky-200"
-                            }`}
-                          >
-                            {course.code} ({getSubjectAbbr(course.name)})
-                          </span>
-                          <span className={`text-xs font-semibold ${mutedTextClass}`}>{course.credits} นก.</span>
-                        </div>
-                        <h3 className="text-sm font-bold mt-1.5">{course.name}</h3>
-                      </div>
-                      <div className="flex items-center gap-1.5 shrink-0">
-                        <select
-                          value={course.grade}
-                          onChange={(e) => handleUpdateGrade(course.id, e.target.value)}
-                          className={`rounded-lg px-2.5 py-1.5 text-xs font-extrabold cursor-pointer ${accentTextClass} ${
-                            isDark ? "bg-[#161B22] border border-[#30363D]" : "bg-white border border-slate-300"
-                          }`}
-                        >
-                          {Object.keys(GRADE_POINTS).map((g) => (
-                            <option key={g} value={g}>
-                              {g}
-                            </option>
-                          ))}
-                        </select>
-                        <button
-                          type="button"
-                          onClick={() => startEditCourse(course)}
-                          className={`text-xs font-medium px-2 py-1 rounded-lg cursor-pointer ${mutedTextClass}`}
-                        >
-                          แก้ไข
-                        </button>
-                        <button
-                          type="button"
-                          onClick={() => handleDeleteCourse(course.id)}
-                          className="text-xs text-slate-400 hover:text-rose-500 px-2 py-1 rounded-lg cursor-pointer"
-                        >
-                          ลบ
-                        </button>
-                      </div>
-                    </div>
-                  ))}
-                </div>
-              )}
-            </div>
-
-            {/* What-if GPA & Cumulative GPAX */}
-            <div className={`rounded-2xl p-6 space-y-5 ${cardClass}`}>
-              <div className="flex flex-wrap items-center justify-between gap-3">
-                <div>
-                  <h2 className="text-lg font-bold">What-if GPA &amp; GPAX Simulator ({selectedSemester})</h2>
-                  <p className={`text-xs ${mutedTextClass}`}>
-                    เลือกเกรดสมมติโดยไม่เขียนทับเกรดจริง • คำนวณทั้ง GPA เทอม {selectedSemester} และ GPAX สะสมรวมทุกเทอม
-                  </p>
-                </div>
-                <button
-                  type="button"
-                  onClick={handleResetWhatIf}
-                  className={`text-xs font-bold px-3.5 py-1.5 rounded-xl border transition cursor-pointer ${innerSurfaceClass}`}
-                >
-                  รีเซ็ต
-                </button>
-              </div>
-
-              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
-                <div className={`rounded-xl p-4 ${innerSurfaceClass}`}>
-                  <div className={`text-xs font-semibold ${mutedTextClass}`}>GPAX ปัจจุบัน</div>
-                  <div className="text-2xl font-extrabold tabular-nums mt-1">{whatIfSummary.currentGpaxStr}</div>
-                  <div className={`text-[11px] font-mono mt-0.5 ${mutedTextClass}`}>
-                    เทอมนี้: {whatIfSummary.termCurrentGpaStr}
-                  </div>
-                </div>
-
-                <div className={`rounded-xl p-4 ${innerSurfaceClass}`}>
-                  <div className={`text-xs font-semibold ${mutedTextClass}`}>GPAX ที่คาดการณ์</div>
-                  <div className={`text-2xl font-extrabold tabular-nums mt-1 ${accentTextClass}`}>
-                    {whatIfSummary.projectedGpaxStr}
-                  </div>
-                  <div className={`text-[11px] font-mono mt-0.5 ${mutedTextClass}`}>
-                    เทอมนี้คาดการณ์: {whatIfSummary.termProjectedGpaStr}
-                  </div>
-                </div>
-
-                <div className={`rounded-xl p-4 ${innerSurfaceClass}`}>
-                  <div className={`text-xs font-semibold ${mutedTextClass}`}>ส่วนต่าง GPAX (Diff)</div>
-                  <div
-                    className={`text-2xl font-extrabold tabular-nums mt-1 ${
-                      whatIfSummary.isPositiveDiff ? "text-emerald-500" : "text-rose-500"
-                    }`}
-                  >
-                    {whatIfSummary.diffGpaxStr}
-                  </div>
-                </div>
-
-                <div className={`rounded-xl p-4 space-y-1.5 ${innerSurfaceClass}`}>
-                  <label htmlFor="whatif-target-gpa" className={`text-xs font-semibold block ${mutedTextClass}`}>
-                    GPAX เป้าหมาย
-                  </label>
-                  <input
-                    id="whatif-target-gpa"
-                    type="number"
-                    step="0.01"
-                    min="0"
-                    max="5"
-                    value={targetGpaInput}
-                    onChange={(e) => setTargetGpaInput(e.target.value)}
-                    className={`w-full rounded-lg px-2.5 py-1 text-sm font-mono font-bold ${
-                      isDark ? "bg-[#161B22] border border-[#30363D]" : "bg-white border border-slate-300"
-                    }`}
-                  />
-                  <p
-                    className={`text-[11px] font-semibold ${
-                      whatIfSummary.targetImpossible ? "text-rose-500" : accentTextClass
-                    }`}
-                  >
-                    {whatIfSummary.targetMessage}
-                  </p>
-                </div>
-              </div>
-
-              <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
-                {semesterCourses.map((c) => {
-                  const nonGpa = isNonGpaGrade(c.grade);
-                  return (
-                    <div
-                      key={`whatif_${c.id}`}
-                      className={`rounded-xl p-3.5 flex items-center justify-between gap-3 ${innerSurfaceClass}`}
-                    >
-                      <div className="min-w-0">
-                        <div className="flex items-center gap-2">
-                          <span className={`text-xs font-mono font-bold ${accentTextClass}`}>{c.code}</span>
-                          <span className={`text-xs ${mutedTextClass}`}>{c.credits} นก.</span>
-                          <span className={`text-xs ${mutedTextClass}`}>• จริง: {c.grade}</span>
-                        </div>
-                        <p className="text-sm font-bold truncate mt-0.5">{c.name}</p>
-                      </div>
-
-                      {nonGpa ? (
-                        <span className={`text-xs font-mono px-2.5 py-1 rounded-lg border shrink-0 ${mutedTextClass}`}>
-                          ข้าม ({c.grade})
-                        </span>
-                      ) : (
-                        <select
-                          value={whatIfGrades[c.id] || c.grade}
-                          onChange={(e) =>
-                            setWhatIfGrades((prev) => ({
-                              ...prev,
-                              [c.id]: e.target.value,
-                            }))
-                          }
-                          aria-label={`เกรดสมมติวิชา ${c.code}`}
-                          className={`rounded-lg px-2.5 py-1.5 text-xs font-extrabold cursor-pointer shrink-0 ${accentTextClass} ${
-                            isDark ? "bg-[#161B22] border border-[#30363D]" : "bg-white border border-slate-300"
-                          }`}
-                        >
-                          {WHATIF_GRADE_OPTIONS.map((g) => (
-                            <option key={g} value={g}>
-                              {g}
-                            </option>
-                          ))}
-                        </select>
-                      )}
-                    </div>
-                  );
-                })}
-              </div>
-            </div>
-
-            {/* Course Score & Grade Target Calculator */}
-            <div className={`rounded-2xl p-6 space-y-5 ${cardClass}`}>
-              <div className="flex flex-wrap items-center justify-between gap-3">
-                <div>
-                  <h2 className="text-lg font-bold">ตัวคำนวณคะแนนในวิชา</h2>
-                  <p className={`text-xs ${mutedTextClass}`}>
-                    บันทึกแยกตามรายวิชา • เว้นว่างคะแนนที่ได้ได้ถ้ายังไม่สอบ
-                  </p>
-                </div>
-
-                <div className="flex flex-wrap items-center gap-2">
-                  <select
-                    value={selectedCalcCourseId}
-                    onChange={(e) => setSelectedCalcCourseId(e.target.value)}
-                    aria-label="เลือกรายวิชาเพื่อคำนวณคะแนน"
-                    className={`rounded-xl px-3 py-2 text-xs sm:text-sm font-bold cursor-pointer ${
-                      isDark ? "bg-[#0D1117] border border-[#30363D]" : "bg-slate-50 border border-slate-300"
-                    }`}
-                  >
-                    {semesterCourses.map((c) => (
-                      <option key={c.id} value={c.id}>
-                        {c.code} — {c.name}
-                      </option>
-                    ))}
-                  </select>
-
-                  <button
-                    type="button"
-                    onClick={handleSendCalculatedGradeToWhatIf}
-                    className={`text-xs font-bold px-3.5 py-2 rounded-xl transition cursor-pointer ${accentBtnClass}`}
-                  >
-                    ส่งเกรด ({scoreCalcResult.currentProjectedGrade}) ไป What-if GPA
-                  </button>
-                </div>
-              </div>
-
-              {!scoreCalcResult.isWeight100 && (
-                <div className="rounded-xl px-4 py-2.5 text-xs font-semibold bg-amber-50 text-amber-800 border border-amber-300">
-                  แจ้งเตือน: น้ำหนักรวมของหมวดคะแนนปัจจุบันอยู่ที่ <strong>{scoreCalcResult.totalWeight}%</strong> (ควรรวมกันให้ได้ 100%)
-                </div>
-              )}
-
-              <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
-                <div className={`rounded-xl p-4 ${innerSurfaceClass}`}>
-                  <div className={`text-xs font-semibold ${mutedTextClass}`}>คะแนนสะสมปัจจุบัน</div>
-                  <div className={`text-2xl font-extrabold tabular-nums mt-1 ${accentTextClass}`}>
-                    {scoreCalcResult.accumulatedPct}%
-                  </div>
-                </div>
-                <div className={`rounded-xl p-4 ${innerSurfaceClass}`}>
-                  <div className={`text-xs font-semibold ${mutedTextClass}`}>น้ำหนักรวม</div>
-                  <div className="text-2xl font-extrabold tabular-nums mt-1">{scoreCalcResult.totalWeight}%</div>
-                </div>
-                <div className={`rounded-xl p-4 ${innerSurfaceClass}`}>
-                  <div className={`text-xs font-semibold ${mutedTextClass}`}>เกรดเบื้องต้น</div>
-                  <div className="text-2xl font-extrabold tabular-nums mt-1">{scoreCalcResult.currentProjectedGrade}</div>
-                </div>
-              </div>
-
-              <form onSubmit={handleAddScoreCategory} className={`rounded-xl p-4 space-y-3 ${innerSurfaceClass}`}>
-                <div className={`text-xs font-bold ${accentTextClass}`}>+ เพิ่มหมวดคะแนน</div>
-                <div className="grid grid-cols-1 sm:grid-cols-12 gap-2.5">
-                  <input
-                    type="text"
-                    placeholder="ชื่อหมวด (เช่น Quiz, Midterm, Final)"
-                    value={catName}
-                    onChange={(e) => setCatName(e.target.value)}
-                    className={`sm:col-span-4 rounded-xl px-3 py-2 text-xs sm:text-sm ${
-                      isDark ? "bg-[#161B22] border border-[#30363D]" : "bg-white border border-slate-300"
-                    }`}
-                  />
-                  <input
-                    type="number"
-                    step="any"
-                    placeholder="น้ำหนัก %"
-                    value={catWeight}
-                    onChange={(e) => setCatWeight(e.target.value)}
-                    className={`sm:col-span-2 rounded-xl px-3 py-2 text-xs sm:text-sm font-mono ${
-                      isDark ? "bg-[#161B22] border border-[#30363D]" : "bg-white border border-slate-300"
-                    }`}
-                  />
-                  <input
-                    type="number"
-                    step="any"
-                    placeholder="คะแนนเต็ม"
-                    value={catMaxScore}
-                    onChange={(e) => setCatMaxScore(e.target.value)}
-                    className={`sm:col-span-2 rounded-xl px-3 py-2 text-xs sm:text-sm font-mono ${
-                      isDark ? "bg-[#161B22] border border-[#30363D]" : "bg-white border border-slate-300"
-                    }`}
-                  />
-                  <input
-                    type="number"
-                    step="any"
-                    placeholder="คะแนนที่ได้ (เว้นว่างได้)"
-                    value={catEarnedScore}
-                    onChange={(e) => setCatEarnedScore(e.target.value)}
-                    className={`sm:col-span-2 rounded-xl px-3 py-2 text-xs sm:text-sm font-mono ${
-                      isDark ? "bg-[#161B22] border border-[#30363D]" : "bg-white border border-slate-300"
-                    }`}
-                  />
-                  <button
-                    type="submit"
-                    className={`sm:col-span-2 font-semibold text-xs sm:text-sm px-4 py-2 rounded-xl transition cursor-pointer ${accentBtnClass}`}
-                  >
-                    + เพิ่มหมวด
-                  </button>
-                </div>
-              </form>
-
-              <div className="space-y-2">
-                {activeCalcCategories.length === 0 ? (
-                  <p className={`text-xs text-center py-4 rounded-xl border border-dashed ${innerSurfaceClass} ${mutedTextClass}`}>
-                    ยังไม่มีหมวดคะแนนในวิชานี้ — เพิ่มหมวดคะแนนด้านบนได้เลย
-                  </p>
-                ) : (
-                  activeCalcCategories.map((cat) => (
-                    <div
-                      key={cat.id}
-                      className={`rounded-xl px-4 py-2.5 flex flex-wrap items-center justify-between gap-3 ${innerSurfaceClass}`}
-                    >
-                      <div className="flex items-center gap-2.5">
-                        <span className="text-sm font-bold">{cat.name}</span>
-                        <span className={`text-xs font-mono ${mutedTextClass}`}>
-                          ({cat.weight}% • เต็ม {cat.maxScore})
-                        </span>
-                      </div>
-                      <div className="flex items-center gap-2">
-                        <input
-                          type="number"
-                          step="any"
-                          placeholder="ยังไม่สอบ"
-                          value={cat.earnedScore === null ? "" : String(cat.earnedScore)}
-                          onChange={(e) => handleUpdateEarnedScore(cat.id, e.target.value)}
-                          aria-label={`คะแนนที่ได้ของ ${cat.name}`}
-                          className={`w-28 rounded-lg px-2.5 py-1 text-xs font-mono font-bold ${
-                            isDark ? "bg-[#161B22] border border-[#30363D]" : "bg-white border border-slate-300"
-                          }`}
-                        />
-                        <button
-                          type="button"
-                          onClick={() => handleDeleteScoreCategory(cat.id)}
-                          className="text-xs text-slate-400 hover:text-rose-500 px-2 py-1 rounded-lg cursor-pointer"
-                        >
-                          ลบ
-                        </button>
-                      </div>
-                    </div>
-                  ))
-                )}
-              </div>
-
-              <div className={`rounded-xl p-4 space-y-2.5 ${innerSurfaceClass}`}>
-                <div className="flex items-center justify-between">
-                  <span className="text-xs font-bold">เกณฑ์ตัดเกรด (แก้ไขได้)</span>
-                  <button
-                    type="button"
-                    onClick={() => setCutoffs(DEFAULT_CUTOFFS)}
-                    className={`text-xs hover:underline cursor-pointer ${accentTextClass}`}
-                  >
-                    คืนค่าเริ่มต้น
-                  </button>
-                </div>
-                <div className="grid grid-cols-4 sm:grid-cols-7 gap-2">
-                  {TARGET_GRADE_ORDER.map((gKey) => (
-                    <div key={gKey} className="space-y-1">
-                      <label className={`text-[11px] font-mono font-bold block ${mutedTextClass}`}>{gKey} ≥</label>
-                      <input
-                        type="number"
-                        value={cutoffs[gKey]}
-                        onChange={(e) =>
-                          setCutoffs((prev) => ({
-                            ...prev,
-                            [gKey]: Number(e.target.value) || 0,
-                          }))
-                        }
-                        className={`w-full rounded-lg px-2 py-1 text-xs font-mono font-bold ${
-                          isDark ? "bg-[#161B22] border border-[#30363D]" : "bg-white border border-slate-300"
-                        }`}
-                      />
-                    </div>
-                  ))}
-                </div>
-              </div>
-
-              <div className="overflow-x-auto">
-                <table className="w-full text-left border-collapse text-xs sm:text-sm">
-                  <thead>
-                    <tr className={`border-b ${isDark ? "border-[#30363D] text-[#8B949E]" : "border-slate-200 text-slate-600"}`}>
-                      <th className="py-2 px-3">เกรด</th>
-                      <th className="py-2 px-3">เกณฑ์ขั้นต่ำ</th>
-                      <th className="py-2 px-3">คะแนนที่ต้องทำเพิ่มในหมวดที่เหลือ</th>
-                    </tr>
-                  </thead>
-                  <tbody>
-                    {scoreCalcResult.gradeRows.map((row) => (
-                      <tr
-                        key={row.grade}
-                        className={`border-b last:border-b-0 ${isDark ? "border-[#30363D]/60" : "border-slate-100"}`}
-                      >
-                        <td className="py-2.5 px-3 font-mono font-extrabold">{row.grade}</td>
-                        <td className="py-2.5 px-3 font-mono">{row.thresholdPct}%</td>
-                        <td className="py-2.5 px-3 font-semibold">
-                          {row.statusType === "passed" && (
-                            <span className="text-emerald-500 font-bold">ผ่านแล้ว</span>
-                          )}
-                          {row.statusType === "impossible" && (
-                            <span className="text-rose-500 font-bold">เป็นไปไม่ได้</span>
-                          )}
-                          {row.statusType === "achievable" && (
-                            <span className={accentTextClass}>{row.neededPointsText}</span>
-                          )}
-                        </td>
-                      </tr>
-                    ))}
-                  </tbody>
-                </table>
-              </div>
-            </div>
-          </div>
-        )}
-
-        {/* ================= STUDY HUB TAB (NOTES, CODE SNIPPETS & FLASHCARDS) ================= */}
-        {activeTab === "studyhub" && (
-          <div key="studyhub" className="space-y-6 animate-tab-panel">
-            {/* Course Selector for Study Hub */}
-            <div className={`rounded-2xl p-5 flex flex-wrap items-center justify-between gap-3 ${cardClass}`}>
-              <div>
-                <h2 className="text-lg font-bold">Study Hub — คลังสรุป โค้ด และแฟลชการ์ดแยกวิชา</h2>
-                <p className={`text-xs ${mutedTextClass}`}>เลือกวิชาเพื่อจดโน้ต เก็บโค้ดตัวอย่าง และทบทวนก่อนสอบ</p>
-              </div>
-
-              <select
-                value={studyHubCourse}
-                onChange={(e) => setStudyHubCourse(e.target.value)}
-                aria-label="เลือกวิชาใน Study Hub"
-                className={`rounded-xl px-3.5 py-2 text-xs sm:text-sm font-mono font-bold cursor-pointer ${
-                  isDark ? "bg-[#0D1117] border border-[#30363D]" : "bg-slate-50 border border-slate-300"
-                }`}
-              >
-                {courseOptions.map((opt) => (
-                  <option key={opt.code} value={opt.code}>
-                    {opt.shortLabel}
-                  </option>
-                ))}
-              </select>
-            </div>
-
-            <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
-              {/* Feature 2: Per-Course Notes & Code Snippet Vault */}
-              <div className="lg:col-span-7 space-y-6">
-                <div className={`rounded-2xl p-5 sm:p-6 space-y-3 ${cardClass}`}>
-                  <div className="flex items-center justify-between">
-                    <h3 className="text-base font-bold">
-                      สรุปบทเรียนประจำวิชา <span className={accentTextClass}>{studyHubCourse}</span>
-                    </h3>
-                    <span className={`text-[11px] font-mono ${mutedTextClass}`}>Auto-saved</span>
-                  </div>
-                  <textarea
-                    rows={5}
-                    placeholder={`จดสรุปเนื้อหาสำคัญของวิชา ${studyHubCourse} ที่นี่...`}
-                    value={courseNotesMap[studyHubCourse] || ""}
-                    onChange={(e) =>
-                      setCourseNotesMap((prev) => ({
-                        ...prev,
-                        [studyHubCourse]: e.target.value,
-                      }))
-                    }
-                    className={`w-full rounded-xl p-3.5 text-sm leading-relaxed focus:outline-none ${innerSurfaceClass}`}
-                  />
-                </div>
-
-                {/* Code Snippet Vault */}
-                <div className={`rounded-2xl p-5 sm:p-6 space-y-4 ${cardClass}`}>
-                  <h3 className="text-base font-bold">
-                    Code Snippet Vault <span className={`text-xs font-mono ${accentTextClass}`}>({studyHubCourse})</span>
-                  </h3>
-
-                  <form onSubmit={handleAddSnippet} className={`rounded-xl p-4 space-y-2.5 ${innerSurfaceClass}`}>
-                    <div className="grid grid-cols-1 sm:grid-cols-12 gap-2">
-                      <input
-                        type="text"
-                        placeholder="ชื่อโค้ด เช่น Java OOP Class, HTML Form"
-                        value={snipTitle}
-                        onChange={(e) => setSnipTitle(e.target.value)}
-                        className={`sm:col-span-7 rounded-lg px-3 py-1.5 text-xs ${
-                          isDark ? "bg-[#161B22] border border-[#30363D]" : "bg-white border border-slate-300"
-                        }`}
-                      />
-                      <select
-                        value={snipLang}
-                        onChange={(e) => setSnipLang(e.target.value)}
-                        className={`sm:col-span-3 rounded-lg px-2.5 py-1.5 text-xs font-mono font-bold ${
-                          isDark ? "bg-[#161B22] border border-[#30363D]" : "bg-white border border-slate-300"
-                        }`}
-                      >
-                        <option value="Java">Java</option>
-                        <option value="HTML/CSS">HTML/CSS</option>
-                        <option value="JS/TS">JS/TS</option>
-                        <option value="SQL">SQL</option>
-                        <option value="CLI">CLI</option>
-                      </select>
-                      <button
-                        type="submit"
-                        className={`sm:col-span-2 text-xs font-bold py-1.5 px-3 rounded-lg cursor-pointer ${accentBtnClass}`}
-                      >
-                        + เก็บโค้ด
-                      </button>
-                    </div>
-                    <textarea
-                      rows={4}
-                      placeholder="วางโค้ดตัวอย่างที่ต้องการเก็บไว้ทบทวน..."
-                      value={snipCode}
-                      onChange={(e) => setSnipCode(e.target.value)}
-                      className={`w-full rounded-lg p-3 font-mono text-xs focus:outline-none ${
-                        isDark ? "bg-[#161B22] border border-[#30363D]" : "bg-white border border-slate-300"
-                      }`}
-                    />
-                  </form>
-
-                  <div className="space-y-3">
-                    {courseSnippets.length === 0 ? (
-                      <p className={`text-xs text-center py-5 rounded-xl border border-dashed ${innerSurfaceClass} ${mutedTextClass}`}>
-                        ยังไม่มี Code Snippet ในวิชา {studyHubCourse}
-                      </p>
-                    ) : (
-                      courseSnippets.map((snip) => (
-                        <div key={snip.id} className="rounded-xl overflow-hidden border border-slate-700 bg-[#0F172A] text-slate-100">
-                          <div className="px-3.5 py-2 bg-slate-900/90 border-b border-slate-800 flex items-center justify-between gap-2">
-                            <div className="flex items-center gap-2 min-w-0">
-                              <span className="text-[10px] font-mono font-bold px-2 py-0.5 rounded bg-slate-800 text-[#38BDF8]">
-                                {snip.language}
-                              </span>
-                              <span className="text-xs font-bold truncate">{snip.title}</span>
-                            </div>
-                            <div className="flex items-center gap-1.5 shrink-0">
-                              <button
-                                type="button"
-                                onClick={() => handleCopySnippet(snip.id, snip.code)}
-                                className="text-[11px] font-mono font-bold px-2.5 py-1 rounded bg-[#0284C7] hover:bg-sky-500 text-white cursor-pointer"
-                              >
-                                {copiedSnippetId === snip.id ? "Copied ✓" : "Copy"}
-                              </button>
-                              <button
-                                type="button"
-                                onClick={() => handleDeleteSnippet(snip.id)}
-                                className="text-xs text-slate-400 hover:text-rose-400 px-1.5 cursor-pointer"
-                              >
-                                ลบ
-                              </button>
-                            </div>
-                          </div>
-                          <pre className="p-3.5 text-xs font-mono overflow-x-auto leading-relaxed text-sky-100">
-                            <code>{snip.code}</code>
-                          </pre>
-                        </div>
-                      ))
-                    )}
-                  </div>
-                </div>
-              </div>
-
-              {/* Feature 4: Quick Flashcards / Active Recall */}
-              <div className="lg:col-span-5 space-y-6">
-                <div className={`rounded-2xl p-5 sm:p-6 space-y-4 ${cardClass}`}>
-                  <div className="flex flex-wrap items-center justify-between gap-2">
-                    <div>
-                      <h3 className="text-base font-bold">Flashcards / Active Recall</h3>
-                      <p className={`text-xs ${mutedTextClass}`}>
-                        จำได้แล้ว {masteredFcCount}/{totalFcCount} ใบ ({studyHubCourse})
-                      </p>
-                    </div>
-                    <div className={`flex gap-1 p-1 rounded-xl border ${innerSurfaceClass}`}>
-                      <button
-                        type="button"
-                        onClick={() => setFcFilterMode("all")}
-                        className={`text-[11px] font-bold px-2 py-1 rounded-lg cursor-pointer ${
-                          fcFilterMode === "all" ? pillActiveClass : mutedTextClass
-                        }`}
-                      >
-                        ทั้งหมด
-                      </button>
-                      <button
-                        type="button"
-                        onClick={() => setFcFilterMode("unmastered")}
-                        className={`text-[11px] font-bold px-2 py-1 rounded-lg cursor-pointer ${
-                          fcFilterMode === "unmastered" ? pillActiveClass : mutedTextClass
-                        }`}
-                      >
-                        ยังไม่แม่น
-                      </button>
+                <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+                  <div className={`rounded-xl p-4 ${innerSurfaceClass}`}>
+                    <div className={`text-xs font-semibold ${mutedTextClass}`}>คะแนนสะสมปัจจุบัน</div>
+                    <div className={`text-2xl font-extrabold tabular-nums mt-1 ${accentTextClass}`}>
+                      {scoreCalcResult.accumulatedPct}%
                     </div>
                   </div>
+                  <div className={`rounded-xl p-4 ${innerSurfaceClass}`}>
+                    <div className={`text-xs font-semibold ${mutedTextClass}`}>น้ำหนักรวม</div>
+                    <div className="text-2xl font-extrabold tabular-nums mt-1">{scoreCalcResult.totalWeight}%</div>
+                  </div>
+                  <div className={`rounded-xl p-4 ${innerSurfaceClass}`}>
+                    <div className={`text-xs font-semibold ${mutedTextClass}`}>เกรดเบื้องต้น</div>
+                    <div className="text-2xl font-extrabold tabular-nums mt-1">{scoreCalcResult.currentProjectedGrade}</div>
+                  </div>
+                </div>
 
-                  {/* Interactive Flashcard Box */}
-                  {activeFlashcard ? (
-                    <div className="space-y-3">
-                      <button
-                        type="button"
-                        onClick={() => setFcFlipped((f) => !f)}
-                        className={`w-full min-h-[170px] rounded-2xl p-5 text-left flex flex-col justify-between transition cursor-pointer border ${
-                          fcFlipped
-                            ? isDark
-                              ? "bg-indigo-950/50 border-indigo-600"
-                              : "bg-sky-50 border-[#0284C7]"
-                            : innerSurfaceClass
-                        }`}
-                      >
-                        <div className="flex items-center justify-between w-full">
-                          <span className={`text-[11px] font-mono font-bold ${accentTextClass}`}>
-                            {fcFlipped ? "ANSWER (คลิกเพื่อพลิกกลับ)" : "QUESTION (คลิกเพื่อดูเฉลย)"}
-                          </span>
-                          <span className={`text-[11px] font-mono ${mutedTextClass}`}>
-                            {(fcIndex % courseFlashcards.length) + 1}/{courseFlashcards.length}
-                          </span>
-                        </div>
-
-                        <p className="text-sm sm:text-base font-bold leading-relaxed my-3">
-                          {fcFlipped ? activeFlashcard.answer : activeFlashcard.question}
-                        </p>
-
-                        <div className="flex items-center justify-between w-full text-[11px]">
-                          <span className={activeFlashcard.mastered ? "text-emerald-500 font-bold" : mutedTextClass}>
-                            {activeFlashcard.mastered ? "✓ จำได้แล้ว" : "• กำลังทบทวน"}
-                          </span>
-                          <span className={mutedTextClass}>Tap to flip</span>
-                        </div>
-                      </button>
-
-                      <div className="flex flex-wrap items-center justify-between gap-2">
-                        <div className="flex gap-1.5">
-                          <button
-                            type="button"
-                            onClick={() => handleMarkFlashcard(activeFlashcard.id, false)}
-                            className={`text-xs font-bold px-3 py-1.5 rounded-xl cursor-pointer ${innerSurfaceClass}`}
-                          >
-                            ทบทวนซ้ำ
-                          </button>
-                          <button
-                            type="button"
-                            onClick={() => handleMarkFlashcard(activeFlashcard.id, true)}
-                            className="text-xs font-bold px-3 py-1.5 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white cursor-pointer"
-                          >
-                            ✓ จำได้แล้ว
-                          </button>
-                        </div>
-
-                        <div className="flex items-center gap-1">
-                          <button
-                            type="button"
-                            onClick={() => {
-                              setFcFlipped(false);
-                              setFcIndex((i) => (i - 1 + courseFlashcards.length) % courseFlashcards.length);
-                            }}
-                            className={`text-xs font-bold px-2.5 py-1.5 rounded-lg cursor-pointer ${innerSurfaceClass}`}
-                          >
-                            ←
-                          </button>
-                          <button
-                            type="button"
-                            onClick={() => {
-                              setFcFlipped(false);
-                              setFcIndex((i) => (i + 1) % courseFlashcards.length);
-                            }}
-                            className={`text-xs font-bold px-2.5 py-1.5 rounded-lg cursor-pointer ${innerSurfaceClass}`}
-                          >
-                            →
-                          </button>
-                          <button
-                            type="button"
-                            onClick={() => handleDeleteFlashcard(activeFlashcard.id)}
-                            className="text-xs text-slate-400 hover:text-rose-500 px-2 py-1.5 cursor-pointer"
-                          >
-                            ลบ
-                          </button>
-                        </div>
-                      </div>
-                    </div>
-                  ) : (
-                    <div className={`text-xs text-center py-8 rounded-xl border border-dashed ${innerSurfaceClass} ${mutedTextClass}`}>
-                      ไม่มีการ์ดคำถามในหมวดนี้ — เพิ่มการ์ดใหม่ด้านล่างได้เลย
-                    </div>
-                  )}
-
-                  {/* Add Flashcard Form */}
-                  <form onSubmit={handleAddFlashcard} className={`rounded-xl p-3.5 space-y-2.5 ${innerSurfaceClass}`}>
-                    <div className={`text-xs font-bold ${accentTextClass}`}>+ สร้าง Flashcard ใหม่ ({studyHubCourse})</div>
+                <form onSubmit={handleAddScoreCategory} className={`rounded-xl p-4 space-y-3 ${innerSurfaceClass}`}>
+                  <div className={`text-xs font-bold ${accentTextClass}`}>+ เพิ่มหมวดคะแนน</div>
+                  <div className="grid grid-cols-1 sm:grid-cols-12 gap-2.5">
                     <input
                       type="text"
-                      placeholder="คำถาม / คำศัพท์ / โจทย์สั้น..."
-                      value={fcQuestion}
-                      onChange={(e) => setFcQuestion(e.target.value)}
-                      className={`w-full rounded-lg px-3 py-1.5 text-xs ${
+                      placeholder="ชื่อหมวด (เช่น Quiz, Midterm, Final)"
+                      value={catName}
+                      onChange={(e) => setCatName(e.target.value)}
+                      className={`sm:col-span-4 rounded-xl px-3 py-2 text-xs sm:text-sm ${
                         isDark ? "bg-[#161B22] border border-[#30363D]" : "bg-white border border-slate-300"
                       }`}
                     />
-                    <textarea
-                      rows={2}
-                      placeholder="คำตอบ / เฉลย..."
-                      value={fcAnswer}
-                      onChange={(e) => setFcAnswer(e.target.value)}
-                      className={`w-full rounded-lg px-3 py-1.5 text-xs ${
+                    <input
+                      type="number"
+                      step="any"
+                      placeholder="น้ำหนัก %"
+                      value={catWeight}
+                      onChange={(e) => setCatWeight(e.target.value)}
+                      className={`sm:col-span-2 rounded-xl px-3 py-2 text-xs sm:text-sm font-mono ${
+                        isDark ? "bg-[#161B22] border border-[#30363D]" : "bg-white border border-slate-300"
+                      }`}
+                    />
+                    <input
+                      type="number"
+                      step="any"
+                      placeholder="คะแนนเต็ม"
+                      value={catMaxScore}
+                      onChange={(e) => setCatMaxScore(e.target.value)}
+                      className={`sm:col-span-2 rounded-xl px-3 py-2 text-xs sm:text-sm font-mono ${
+                        isDark ? "bg-[#161B22] border border-[#30363D]" : "bg-white border border-slate-300"
+                      }`}
+                    />
+                    <input
+                      type="number"
+                      step="any"
+                      placeholder="คะแนนที่ได้ (เว้นว่างได้)"
+                      value={catEarnedScore}
+                      onChange={(e) => setCatEarnedScore(e.target.value)}
+                      className={`sm:col-span-2 rounded-xl px-3 py-2 text-xs sm:text-sm font-mono ${
                         isDark ? "bg-[#161B22] border border-[#30363D]" : "bg-white border border-slate-300"
                       }`}
                     />
                     <button
                       type="submit"
-                      className={`w-full text-xs font-bold py-2 rounded-lg cursor-pointer ${accentBtnClass}`}
+                      className={`sm:col-span-2 font-semibold text-xs sm:text-sm px-4 py-2 rounded-xl transition cursor-pointer ${accentBtnClass}`}
                     >
-                      + เพิ่ม Flashcard
+                      + เพิ่มหมวด
                     </button>
-                  </form>
+                  </div>
+                </form>
+
+                <div className="space-y-2">
+                  {activeCalcCategories.length === 0 ? (
+                    <p className={`text-xs text-center py-4 rounded-xl border border-dashed ${innerSurfaceClass} ${mutedTextClass}`}>
+                      ยังไม่มีหมวดคะแนนในวิชานี้ — เพิ่มหมวดคะแนนด้านบนได้เลย
+                    </p>
+                  ) : (
+                    activeCalcCategories.map((cat) => (
+                      <div
+                        key={cat.id}
+                        className={`rounded-xl px-4 py-2.5 flex flex-wrap items-center justify-between gap-3 ${innerSurfaceClass}`}
+                      >
+                        <div className="flex items-center gap-2.5">
+                          <span className="text-sm font-bold">{cat.name}</span>
+                          <span className={`text-xs font-mono ${mutedTextClass}`}>
+                            ({cat.weight}% • เต็ม {cat.maxScore})
+                          </span>
+                        </div>
+                        <div className="flex items-center gap-2">
+                          <input
+                            type="number"
+                            step="any"
+                            placeholder="ยังไม่สอบ"
+                            value={cat.earnedScore === null ? "" : String(cat.earnedScore)}
+                            onChange={(e) => handleUpdateEarnedScore(cat.id, e.target.value)}
+                            aria-label={`คะแนนที่ได้ของ ${cat.name}`}
+                            className={`w-28 rounded-lg px-2.5 py-1 text-xs font-mono font-bold ${
+                              isDark ? "bg-[#161B22] border border-[#30363D]" : "bg-white border border-slate-300"
+                            }`}
+                          />
+                          <button
+                            type="button"
+                            onClick={() => handleDeleteScoreCategory(cat.id)}
+                            className="text-xs text-slate-400 hover:text-rose-500 px-2 py-1 rounded-lg cursor-pointer"
+                          >
+                            ลบ
+                          </button>
+                        </div>
+                      </div>
+                    ))
+                  )}
+                </div>
+
+                <div className={`rounded-xl p-4 space-y-2.5 ${innerSurfaceClass}`}>
+                  <div className="flex items-center justify-between">
+                    <span className="text-xs font-bold">เกณฑ์ตัดเกรด (แก้ไขได้)</span>
+                    <button
+                      type="button"
+                      onClick={() => setCutoffs(DEFAULT_CUTOFFS)}
+                      className={`text-xs hover:underline cursor-pointer ${accentTextClass}`}
+                    >
+                      คืนค่าเริ่มต้น
+                    </button>
+                  </div>
+                  <div className="grid grid-cols-4 sm:grid-cols-7 gap-2">
+                    {TARGET_GRADE_ORDER.map((gKey) => (
+                      <div key={gKey} className="space-y-1">
+                        <label className={`text-[11px] font-mono font-bold block ${mutedTextClass}`}>{gKey} ≥</label>
+                        <input
+                          type="number"
+                          value={cutoffs[gKey]}
+                          onChange={(e) =>
+                            setCutoffs((prev) => ({
+                              ...prev,
+                              [gKey]: Number(e.target.value) || 0,
+                            }))
+                          }
+                          className={`w-full rounded-lg px-2 py-1 text-xs font-mono font-bold ${
+                            isDark ? "bg-[#161B22] border border-[#30363D]" : "bg-white border border-slate-300"
+                          }`}
+                        />
+                      </div>
+                    ))}
+                  </div>
+                </div>
+
+                <div className="overflow-x-auto">
+                  <table className="w-full text-left border-collapse text-xs sm:text-sm">
+                    <thead>
+                      <tr className={`border-b ${isDark ? "border-[#30363D] text-[#8B949E]" : "border-slate-200 text-slate-600"}`}>
+                        <th className="py-2 px-3">เกรด</th>
+                        <th className="py-2 px-3">เกณฑ์ขั้นต่ำ</th>
+                        <th className="py-2 px-3">คะแนนที่ต้องทำเพิ่มในหมวดที่เหลือ</th>
+                      </tr>
+                    </thead>
+                    <tbody>
+                      {scoreCalcResult.gradeRows.map((row) => (
+                        <tr
+                          key={row.grade}
+                          className={`border-b last:border-b-0 ${isDark ? "border-[#30363D]/60" : "border-slate-100"}`}
+                        >
+                          <td className="py-2.5 px-3 font-mono font-extrabold">{row.grade}</td>
+                          <td className="py-2.5 px-3 font-mono">{row.thresholdPct}%</td>
+                          <td className="py-2.5 px-3 font-semibold">
+                            {row.statusType === "passed" && (
+                              <span className="text-emerald-500 font-bold">ผ่านแล้ว</span>
+                            )}
+                            {row.statusType === "impossible" && (
+                              <span className="text-rose-500 font-bold">เป็นไปไม่ได้</span>
+                            )}
+                            {row.statusType === "achievable" && (
+                              <span className={accentTextClass}>{row.neededPointsText}</span>
+                            )}
+                          </td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
                 </div>
               </div>
             </div>
-          </div>
+          )}
+
+          {/* ================= STUDY HUB TAB (NOTES, CODE SNIPPETS & FLASHCARDS) ================= */}
+          {activeTab === "studyhub" && (
+            <div key="studyhub" className="space-y-6 animate-tab-panel">
+              {/* Course Selector for Study Hub */}
+              <div className={`rounded-2xl p-5 flex flex-wrap items-center justify-between gap-3 ${cardClass}`}>
+                <div>
+                  <h2 className="text-lg font-bold">Study Hub — คลังสรุป โค้ด และแฟลชการ์ดแยกวิชา</h2>
+                  <p className={`text-xs ${mutedTextClass}`}>เลือกวิชาเพื่อจดโน้ต เก็บโค้ดตัวอย่าง และทบทวนก่อนสอบ</p>
+                </div>
+
+                <select
+                  value={studyHubCourse}
+                  onChange={(e) => setStudyHubCourse(e.target.value)}
+                  aria-label="เลือกวิชาใน Study Hub"
+                  className={`rounded-xl px-3.5 py-2 text-xs sm:text-sm font-mono font-bold cursor-pointer ${
+                    isDark ? "bg-[#0D1117] border border-[#30363D]" : "bg-slate-50 border border-slate-300"
+                  }`}
+                >
+                  {courseOptions.map((opt) => (
+                    <option key={opt.code} value={opt.code}>
+                      {opt.shortLabel}
+                    </option>
+                  ))}
+                </select>
+              </div>
+
+              <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
+                {/* Feature 2: Per-Course Notes & Code Snippet Vault */}
+                <div className="lg:col-span-7 space-y-6">
+                  <div className={`rounded-2xl p-5 sm:p-6 space-y-3 ${cardClass}`}>
+                    <div className="flex items-center justify-between">
+                      <h3 className="text-base font-bold">
+                        สรุปบทเรียนประจำวิชา <span className={accentTextClass}>{studyHubCourse}</span>
+                      </h3>
+                      <span className={`text-[11px] font-mono ${mutedTextClass}`}>Auto-saved</span>
+                    </div>
+                    <textarea
+                      rows={5}
+                      placeholder={`จดสรุปเนื้อหาสำคัญของวิชา ${studyHubCourse} ที่นี่...`}
+                      value={courseNotesMap[studyHubCourse] || ""}
+                      onChange={(e) =>
+                        setCourseNotesMap((prev) => ({
+                          ...prev,
+                          [studyHubCourse]: e.target.value,
+                        }))
+                      }
+                      className={`w-full rounded-xl p-3.5 text-sm leading-relaxed focus:outline-none ${innerSurfaceClass}`}
+                    />
+                  </div>
+
+                  {/* Code Snippet Vault */}
+                  <div className={`rounded-2xl p-5 sm:p-6 space-y-4 ${cardClass}`}>
+                    <h3 className="text-base font-bold">
+                      Code Snippet Vault <span className={`text-xs font-mono ${accentTextClass}`}>({studyHubCourse})</span>
+                    </h3>
+
+                    <form onSubmit={handleAddSnippet} className={`rounded-xl p-4 space-y-2.5 ${innerSurfaceClass}`}>
+                      <div className="grid grid-cols-1 sm:grid-cols-12 gap-2">
+                        <input
+                          type="text"
+                          placeholder="ชื่อโค้ด เช่น Java OOP Class, HTML Form"
+                          value={snipTitle}
+                          onChange={(e) => setSnipTitle(e.target.value)}
+                          className={`sm:col-span-7 rounded-lg px-3 py-1.5 text-xs ${
+                            isDark ? "bg-[#161B22] border border-[#30363D]" : "bg-white border border-slate-300"
+                          }`}
+                        />
+                        <select
+                          value={snipLang}
+                          onChange={(e) => setSnipLang(e.target.value)}
+                          className={`sm:col-span-3 rounded-lg px-2.5 py-1.5 text-xs font-mono font-bold ${
+                            isDark ? "bg-[#161B22] border border-[#30363D]" : "bg-white border border-slate-300"
+                          }`}
+                        >
+                          <option value="Java">Java</option>
+                          <option value="HTML/CSS">HTML/CSS</option>
+                          <option value="JS/TS">JS/TS</option>
+                          <option value="SQL">SQL</option>
+                          <option value="CLI">CLI</option>
+                        </select>
+                        <button
+                          type="submit"
+                          className={`sm:col-span-2 text-xs font-bold py-1.5 px-3 rounded-lg cursor-pointer ${accentBtnClass}`}
+                        >
+                          + เก็บโค้ด
+                        </button>
+                      </div>
+                      <textarea
+                        rows={4}
+                        placeholder="วางโค้ดตัวอย่างที่ต้องการเก็บไว้ทบทวน..."
+                        value={snipCode}
+                        onChange={(e) => setSnipCode(e.target.value)}
+                        className={`w-full rounded-lg p-3 font-mono text-xs focus:outline-none ${
+                          isDark ? "bg-[#161B22] border border-[#30363D]" : "bg-white border border-slate-300"
+                        }`}
+                      />
+                    </form>
+
+                    <div className="space-y-3">
+                      {courseSnippets.length === 0 ? (
+                        <p className={`text-xs text-center py-5 rounded-xl border border-dashed ${innerSurfaceClass} ${mutedTextClass}`}>
+                          ยังไม่มี Code Snippet ในวิชา {studyHubCourse}
+                        </p>
+                      ) : (
+                        courseSnippets.map((snip) => (
+                          <div key={snip.id} className="rounded-xl overflow-hidden border border-slate-700 bg-[#0F172A] text-slate-100">
+                            <div className="px-3.5 py-2 bg-slate-900/90 border-b border-slate-800 flex items-center justify-between gap-2">
+                              <div className="flex items-center gap-2 min-w-0">
+                                <span className="text-[10px] font-mono font-bold px-2 py-0.5 rounded bg-slate-800 text-[#38BDF8]">
+                                  {snip.language}
+                                </span>
+                                <span className="text-xs font-bold truncate">{snip.title}</span>
+                              </div>
+                              <div className="flex items-center gap-1.5 shrink-0">
+                                <button
+                                  type="button"
+                                  onClick={() => handleCopySnippet(snip.id, snip.code)}
+                                  className="text-[11px] font-mono font-bold px-2.5 py-1 rounded bg-[#0284C7] hover:bg-sky-500 text-white cursor-pointer"
+                                >
+                                  {copiedSnippetId === snip.id ? "Copied ✓" : "Copy"}
+                                </button>
+                                <button
+                                  type="button"
+                                  onClick={() => handleDeleteSnippet(snip.id)}
+                                  className="text-xs text-slate-400 hover:text-rose-400 px-1.5 cursor-pointer"
+                                >
+                                  ลบ
+                                </button>
+                              </div>
+                            </div>
+                            <pre className="p-3.5 text-xs font-mono overflow-x-auto leading-relaxed text-sky-100">
+                              <code>{snip.code}</code>
+                            </pre>
+                          </div>
+                        ))
+                      )}
+                    </div>
+                  </div>
+                </div>
+
+                {/* Feature 4: Quick Flashcards / Active Recall */}
+                <div className="lg:col-span-5 space-y-6">
+                  <div className={`rounded-2xl p-5 sm:p-6 space-y-4 ${cardClass}`}>
+                    <div className="flex flex-wrap items-center justify-between gap-2">
+                      <div>
+                        <h3 className="text-base font-bold">Flashcards / Active Recall</h3>
+                        <p className={`text-xs ${mutedTextClass}`}>
+                          จำได้แล้ว {masteredFcCount}/{totalFcCount} ใบ ({studyHubCourse})
+                        </p>
+                      </div>
+                      <div className={`flex gap-1 p-1 rounded-xl border ${innerSurfaceClass}`}>
+                        <button
+                          type="button"
+                          onClick={() => setFcFilterMode("all")}
+                          className={`text-[11px] font-bold px-2 py-1 rounded-lg cursor-pointer ${
+                            fcFilterMode === "all" ? pillActiveClass : mutedTextClass
+                          }`}
+                        >
+                          ทั้งหมด
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => setFcFilterMode("unmastered")}
+                          className={`text-[11px] font-bold px-2 py-1 rounded-lg cursor-pointer ${
+                            fcFilterMode === "unmastered" ? pillActiveClass : mutedTextClass
+                          }`}
+                        >
+                          ยังไม่แม่น
+                        </button>
+                      </div>
+                    </div>
+
+                    {activeFlashcard ? (
+                      <div className="space-y-3">
+                        <button
+                          type="button"
+                          onClick={() => setFcFlipped((f) => !f)}
+                          className={`w-full min-h-[170px] rounded-2xl p-5 text-left flex flex-col justify-between transition cursor-pointer border ${
+                            fcFlipped
+                              ? isDark
+                                ? "bg-indigo-950/50 border-indigo-600"
+                                : "bg-sky-50 border-[#0284C7]"
+                              : innerSurfaceClass
+                          }`}
+                        >
+                          <div className="flex items-center justify-between w-full">
+                            <span className={`text-[11px] font-mono font-bold ${accentTextClass}`}>
+                              {fcFlipped ? "ANSWER (คลิกเพื่อพลิกกลับ)" : "QUESTION (คลิกเพื่อดูเฉลย)"}
+                            </span>
+                            <span className={`text-[11px] font-mono ${mutedTextClass}`}>
+                              {(fcIndex % courseFlashcards.length) + 1}/{courseFlashcards.length}
+                            </span>
+                          </div>
+
+                          <p className="text-sm sm:text-base font-bold leading-relaxed my-3">
+                            {fcFlipped ? activeFlashcard.answer : activeFlashcard.question}
+                          </p>
+
+                          <div className="flex items-center justify-between w-full text-[11px]">
+                            <span className={activeFlashcard.mastered ? "text-emerald-500 font-bold" : mutedTextClass}>
+                              {activeFlashcard.mastered ? "✓ จำได้แล้ว" : "• กำลังทบทวน"}
+                            </span>
+                            <span className={mutedTextClass}>Tap to flip</span>
+                          </div>
+                        </button>
+
+                        <div className="flex flex-wrap items-center justify-between gap-2">
+                          <div className="flex gap-1.5">
+                            <button
+                              type="button"
+                              onClick={() => handleMarkFlashcard(activeFlashcard.id, false)}
+                              className={`text-xs font-bold px-3 py-1.5 rounded-xl cursor-pointer ${innerSurfaceClass}`}
+                            >
+                              ทบทวนซ้ำ
+                            </button>
+                            <button
+                              type="button"
+                              onClick={() => handleMarkFlashcard(activeFlashcard.id, true)}
+                              className="text-xs font-bold px-3 py-1.5 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white cursor-pointer"
+                            >
+                              ✓ จำได้แล้ว
+                            </button>
+                          </div>
+
+                          <div className="flex items-center gap-1">
+                            <button
+                              type="button"
+                              onClick={() => {
+                                setFcFlipped(false);
+                                setFcIndex((i) => (i - 1 + courseFlashcards.length) % courseFlashcards.length);
+                              }}
+                              className={`text-xs font-bold px-2.5 py-1.5 rounded-lg cursor-pointer ${innerSurfaceClass}`}
+                            >
+                              ←
+                            </button>
+                            <button
+                              type="button"
+                              onClick={() => {
+                                setFcFlipped(false);
+                                setFcIndex((i) => (i + 1) % courseFlashcards.length);
+                              }}
+                              className={`text-xs font-bold px-2.5 py-1.5 rounded-lg cursor-pointer ${innerSurfaceClass}`}
+                            >
+                              →
+                            </button>
+                            <button
+                              type="button"
+                              onClick={() => handleDeleteFlashcard(activeFlashcard.id)}
+                              className="text-xs text-slate-400 hover:text-rose-500 px-2 py-1.5 cursor-pointer"
+                            >
+                              ลบ
+                            </button>
+                          </div>
+                        </div>
+                      </div>
+                    ) : (
+                      <div className={`text-xs text-center py-8 rounded-xl border border-dashed ${innerSurfaceClass} ${mutedTextClass}`}>
+                        ไม่มีการ์ดคำถามในหมวดนี้ — เพิ่มการ์ดใหม่ด้านล่างได้เลย
+                      </div>
+                    )}
+
+                    <form onSubmit={handleAddFlashcard} className={`rounded-xl p-3.5 space-y-2.5 ${innerSurfaceClass}`}>
+                      <div className={`text-xs font-bold ${accentTextClass}`}>+ สร้าง Flashcard ใหม่ ({studyHubCourse})</div>
+                      <input
+                        type="text"
+                        placeholder="คำถาม / คำศัพท์ / โจทย์สั้น..."
+                        value={fcQuestion}
+                        onChange={(e) => setFcQuestion(e.target.value)}
+                        className={`w-full rounded-lg px-3 py-1.5 text-xs ${
+                          isDark ? "bg-[#161B22] border border-[#30363D]" : "bg-white border border-slate-300"
+                        }`}
+                      />
+                      <textarea
+                        rows={2}
+                        placeholder="คำตอบ / เฉลย..."
+                        value={fcAnswer}
+                        onChange={(e) => setFcAnswer(e.target.value)}
+                        className={`w-full rounded-lg px-3 py-1.5 text-xs ${
+                          isDark ? "bg-[#161B22] border border-[#30363D]" : "bg-white border border-slate-300"
+                        }`}
+                      />
+                      <button
+                        type="submit"
+                        className={`w-full text-xs font-bold py-2 rounded-lg cursor-pointer ${accentBtnClass}`}
+                      >
+                        + เพิ่ม Flashcard
+                      </button>
+                    </form>
+                  </div>
+                </div>
+              </div>
+            </div>
+          )}
+        </main>
+
+        {/* RIGHT RAIL: Dev Scratchpad & Beats Mini Control */}
+        {!zenMode && (
+          <aside className="hidden 2xl:flex flex-col gap-4 w-60 shrink-0 sticky top-22">
+            <div className={`rounded-2xl p-4 space-y-2.5 ${cardClass}`}>
+              <div className="flex items-center justify-between">
+                <span className="text-[11px] font-mono font-bold tracking-wider uppercase opacity-70">
+                  DEV // SCRATCHPAD
+                </span>
+                <button
+                  type="button"
+                  onClick={() => setSideScratchpad("")}
+                  className={`text-[10px] font-mono hover:underline cursor-pointer ${mutedTextClass}`}
+                >
+                  Clear
+                </button>
+              </div>
+              <textarea
+                rows={8}
+                value={sideScratchpad}
+                onChange={(e) => setSideScratchpad(e.target.value)}
+                placeholder="// จดโค้ดหรือไอเดียสั้นๆ..."
+                className={`w-full rounded-xl p-2.5 font-mono text-xs leading-relaxed focus:outline-none resize-none ${innerSurfaceClass}`}
+              />
+            </div>
+
+            <div className={`rounded-2xl p-4 space-y-3 ${cardClass}`}>
+              <div className="flex items-center justify-between">
+                <span className="text-[11px] font-mono font-bold tracking-wider uppercase opacity-70">
+                  AUDIO // DECK
+                </span>
+                <span className="text-[10px] font-mono text-[#0284C7] font-bold">{activeTrack.bpmLabel}</span>
+              </div>
+              <p className="text-xs font-bold truncate">{activeTrack.title}</p>
+              <div className="flex items-center gap-1.5">
+                <button
+                  type="button"
+                  onClick={() => {
+                    setMusicMode("ambient");
+                    setIsPlayingMusic((p) => !p);
+                  }}
+                  className={`flex-1 py-1.5 rounded-xl text-xs font-mono font-bold cursor-pointer ${accentBtnClass}`}
+                >
+                  {isPlayingMusic ? "⏸ STOP" : "▶ PLAY"}
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setTrackIndex((i) => (i + 1) % AMBIENT_TRACKS.length)}
+                  className={`px-2.5 py-1.5 rounded-xl text-xs font-mono font-bold cursor-pointer ${innerSurfaceClass}`}
+                >
+                  ⏭
+                </button>
+              </div>
+            </div>
+
+            {nearestExam && (
+              <div className={`rounded-2xl p-4 space-y-1.5 ${cardClass}`}>
+                <span className="text-[11px] font-mono font-bold tracking-wider uppercase text-amber-500 block">
+                  NEXT // EXAM
+                </span>
+                <p className="text-sm font-extrabold font-mono">{nearestExam.courseCode}</p>
+                <p className={`text-xs truncate ${mutedTextClass}`}>{nearestExam.courseName}</p>
+                <div className="pt-1 flex items-center justify-between font-mono text-xs">
+                  <span>{nearestExam.date}</span>
+                  <span className="px-2 py-0.5 rounded bg-amber-500/15 text-amber-500 font-bold">
+                    T-{nearestExam.daysLeft}d
+                  </span>
+                </div>
+              </div>
+            )}
+          </aside>
         )}
-      </main>
+      </div>
 
       {/* Scroll-to-Top Button */}
       <button
@@ -4546,7 +4727,7 @@ export default function PakinDevXWorkspace() {
 
       {/* Footer */}
       <footer className={`py-5 mt-8 transition-colors ${headerClass}`}>
-        <div className={`max-w-7xl mx-auto px-6 flex flex-col sm:flex-row items-center justify-between text-xs gap-2 ${mutedTextClass}`}>
+        <div className={`max-w-[1600px] mx-auto px-6 flex flex-col sm:flex-row items-center justify-between text-xs gap-2 ${mutedTextClass}`}>
           <div>
             © 2026 <strong>SmartStudy • PakinDevX</strong>
           </div>
